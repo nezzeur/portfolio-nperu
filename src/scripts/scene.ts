@@ -11,9 +11,30 @@ const PAS = 1000 / 60;
 const NOM = [[...'Noa'], [...'Peru']];
 const PROFONDEUR = 240;
 
-type Piece = { corps: Matter.Body; noeud: THREE.Object3D; tourne: THREE.Vector3; tours: THREE.Vector3 };
+type Piece = {
+  corps: Matter.Body;
+  noeud: THREE.Object3D;
+  tourne: THREE.Vector3;
+  tours: THREE.Vector3;
+  /** Pas physique précédent, pour interpoler sur les écrans à plus de 60 Hz. */
+  av: { x: number; y: number; a: number };
+};
+const piece = (corps: Matter.Body, noeud: THREE.Object3D, vrille = 0): Piece => {
+  const v = () => (Math.random() - 0.5) * vrille;
+  const p = { corps, noeud, tours: new THREE.Vector3(), tourne: new THREE.Vector3(v(), v(), 0), av: { x: 0, y: 0, a: 0 } };
+  retenir(p);
+  return p;
+};
+const retenir = (p: Piece) => {
+  p.av.x = p.corps.position.x;
+  p.av.y = p.corps.position.y;
+  p.av.a = p.corps.angle;
+};
 
-export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calme: boolean) {
+/** Rend la main au navigateur entre deux étapes du montage, pour ne pas figer la page. */
+const souffler = () => new Promise<void>((r) => setTimeout(r));
+
+export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calme: boolean) {
   const rendu = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: 'high-performance' });
   rendu.toneMapping = THREE.NeutralToneMapping;
   rendu.shadowMap.enabled = true;
@@ -50,12 +71,15 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
 
   let L = 1;
   let H = 1;
-  let finesse = Math.min(devicePixelRatio, 1.75);
+  let finesse = Math.min(devicePixelRatio, 1.5);
 
   /* ---------- Lettres ---------- */
 
   const geos: Record<string, THREE.BufferGeometry> = {};
-  for (const c of new Set(NOM.flat())) geos[c] = lettre(c, PROFONDEUR);
+  for (const c of new Set(NOM.flat())) {
+    geos[c] = lettre(c, PROFONDEUR);
+    await souffler();
+  }
   const maille = (c: string, mat: THREE.Material) => {
     const k = new THREE.Mesh(geos[c], mat);
     k.castShadow = k.receiveShadow = true;
@@ -101,20 +125,25 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
   };
   const melange = (n: number) => [...Array(n).keys()].sort(() => Math.random() - 0.5);
 
-  function poser(p: Piece, dz = 0) {
+  function poser(p: Piece, part: number, dz = 0) {
     const { x, y } = p.corps.position;
-    p.noeud.position.set(x - L / 2, H / 2 - y, dz);
-    p.noeud.rotation.set(p.tours.x, p.tours.y, -p.corps.angle);
+    const { av } = p;
+    p.noeud.position.set(av.x + (x - av.x) * part - L / 2, H / 2 - av.y - (y - av.y) * part, dz);
+    p.noeud.rotation.set(p.tours.x, p.tours.y, -av.a - (p.corps.angle - av.a) * part);
   }
 
   // Accueil
   const mA = moteur(false);
-  let past = creerPastilles(heros, 0, 10);
+  let past: ReturnType<typeof creerPastilles> = [];
+  let taillePast = 0;
   let pieces: Piece[] = [];
   let murs: Matter.Body[] = [];
   let etat: 'attente' | 'pose' | 'chute' = calme ? 'pose' : 'attente';
   let debutPast = Infinity;
   let pret = false;
+
+  /** Recule le nom de sa demi-épaisseur : la face avant tombe pile sur les marges de la page. */
+  const recul3D = () => lettres[0].ech * (PROFONDEUR / 2 + 14);
 
   /** Place les lettres pour remplir la largeur du bloc .nom, selon leur poids élastique. */
   function placerLettres() {
@@ -128,10 +157,14 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
     for (const i of [0, 1]) {
       const groupe = lettres.filter((q) => q.i === i);
       const totalU = deux ? chasse(i) : chasse(0) + chasse(1) + espace;
-      const ech = cadre.width / totalU;
+      // Bord visible des lettres, sans leur approche, calé sur les marges.
+      const ligne = deux ? groupe : lettres;
+      const debut = ligne[0].g.b[0];
+      const der = ligne[ligne.length - 1].g;
+      const ech = cadre.width / (totalU - debut - (der.l - der.b[2]));
       const large = chasse(i) * ech;
       const s = somme(groupe.map((q) => q.g.l * q.poids));
-      let x = cadre.left + (deux || i === 0 ? 0 : (chasse(0) + espace) * ech);
+      let x = cadre.left - debut * ech + (deux || i === 0 ? 0 : (chasse(0) + espace) * ech);
       if (deux) base += 765 * ech + (i ? 14 : 0);
       else base = haut + 765 * ech;
       for (const q of groupe) {
@@ -169,8 +202,14 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
     pieces = [];
     // Après une chute, les anciens corps ne correspondent plus aux lettres.
     for (const q of lettres) q.corps = null;
-    for (const p of past) heros.remove(p.groupe);
-    past = calme ? [] : creerPastilles(heros, etroit() ? 9 : technos.length, etroit() ? 12 : Math.min(19, Math.max(13, L * 0.0125)));
+    // Les pastilles ne sont refaites que si leur taille change.
+    const corpsPast = etroit() ? 12 : Math.round(Math.min(19, Math.max(13, L * 0.0125)));
+    if (corpsPast !== taillePast) {
+      taillePast = corpsPast;
+      for (const p of past) heros.remove(p.groupe);
+      past = calme ? [] : creerPastilles(heros, etroit() ? 9 : technos.length, corpsPast);
+    }
+    for (const p of past) p.groupe.visible = false;
     placerLettres();
     for (const q of lettres) {
       q.corps = Bodies.rectangle(q.x, q.y, q.l * 0.96, q.h, { isStatic: true, friction: 0.6 });
@@ -197,7 +236,7 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
         chamfer: { radius: p.h / 2 - 1 }, restitution: 0.35, friction: 0.45, frictionAir: 0.012, angle: (Math.random() - 0.5) * 0.9,
       });
       p.groupe.visible = true;
-      pieces.push({ corps, noeud: p.groupe, tours: new THREE.Vector3(), tourne: new THREE.Vector3() });
+      pieces.push(piece(corps, p.groupe));
       Composite.add(mA.world, corps);
     });
   }
@@ -227,8 +266,7 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
       Body.setAngularVelocity(corps, (Math.random() - 0.5) * 0.09);
       Body.setVelocity(corps, { x: (Math.random() - 0.5) * 3, y: -2 - Math.random() * 7 });
       q.corps = corps;
-      const v = () => (Math.random() - 0.5) * 0.09;
-      pieces.push({ corps, noeud: q.noeud, tours: new THREE.Vector3(), tourne: new THREE.Vector3(v(), v(), 0) });
+      pieces.push(piece(corps, q.noeud, 0.09));
       Composite.add(mA.world, corps);
     }
   }
@@ -268,7 +306,7 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
       const corps = Bodies.rectangle(L * ((rang[i] + 0.5) / suite.length), -100 - i * 130, (x1 - x0) * ech * 0.95, (y1 - y0) * ech * 0.95, {
         restitution: 0.15, friction: 0.6, density: 0.003, angle: (Math.random() - 0.5) * 2,
       });
-      piecesC.push({ corps, noeud, tours: new THREE.Vector3(), tourne: new THREE.Vector3() });
+      piecesC.push(piece(corps, noeud));
     });
     const p = creerPastilles(fin, etroit() ? 7 : 14, etroit() ? 12 : 17, true);
     p.forEach((q, i) => {
@@ -277,7 +315,7 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
       const corps = Bodies.rectangle(L * (0.1 + 0.8 * Math.random()), -900 - i * 80, q.l, q.h, {
         chamfer: { radius: q.h / 2 - 1 }, restitution: 0.3, friction: 0.45, angle: Math.random(),
       });
-      piecesC.push({ corps, noeud: q.groupe, tours: new THREE.Vector3(), tourne: new THREE.Vector3() });
+      piecesC.push(piece(corps, q.groupe));
     });
     Composite.add(mC.world, piecesC.map((q) => q.corps));
   }
@@ -285,13 +323,18 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
   /* ---------- Projets ---------- */
 
   const vitrine = new THREE.Group();
-  const projets = [...document.querySelectorAll<HTMLElement>('.projet[data-objet]')].map((article) => {
+  const montrer = (article: HTMLElement) => {
     const objet: Objet = creerObjet(article.dataset.objet!, m);
     const pivot = new THREE.Group();
     pivot.add(objet.groupe);
     vitrine.add(pivot);
     return { article, place: article.querySelector<HTMLElement>('.place')!, objet, pivot, elan: 0, rx: 0, ry: 0, visible: false };
-  });
+  };
+  const projets: ReturnType<typeof montrer>[] = [];
+  for (const article of document.querySelectorAll<HTMLElement>('.projet[data-objet]')) {
+    projets.push(montrer(article));
+    await souffler();
+  }
 
   scene.add(heros, vitrine, fin);
 
@@ -324,6 +367,10 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
   }
   const interactif = (e: Event) => !!(e.target as Element).closest?.('a, button');
 
+  // La recherche de l'objet survolé coûte cher : une seule par image, faite dans la boucle.
+  let survol = false;
+  let aChercher = false;
+
   if (!calme) {
     addEventListener('pointermove', (e) => {
       souris.x = e.clientX;
@@ -344,8 +391,8 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
         tournage.x = e.clientX;
         tournage.y = e.clientY;
       } else if (e.pointerType === 'mouse') {
-        const c = !interactif(e) && (corpsSous(e.clientX, e.clientY) || objetSous(e.clientX, e.clientY));
-        document.documentElement.classList.toggle('saisissable', !!c);
+        survol = !interactif(e);
+        aChercher = true;
       }
     });
     addEventListener('pointerdown', (e) => {
@@ -392,11 +439,12 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
   function dimensionner() {
     const l = document.documentElement.clientWidth;
     const h = innerHeight;
+    if (!l || !h) return;
     const large = l !== L;
     L = l;
     H = h;
     rendu.setPixelRatio(finesse);
-    rendu.setSize(L, H);
+    rendu.setSize(L, H, false);
     camera.aspect = L / H;
     const recul = H / 2 / Math.tan(THREE.MathUtils.degToRad(19));
     camera.near = recul * 0.2;
@@ -421,12 +469,17 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
     if (large && pretC) monterContact();
   }
   let delai = 0;
-  addEventListener('resize', () => {
+  // Suit la largeur utile et non la fenêtre : une barre de défilement qui apparaît compte aussi.
+  new ResizeObserver(() => {
+    if (document.documentElement.clientWidth !== L) planifier();
+  }).observe(document.documentElement);
+  addEventListener('resize', planifier);
+  function planifier() {
     // La barre d'adresse mobile change la hauteur en plein défilement : ignorée.
     if (document.documentElement.clientWidth === L && L < 900 && Math.abs(innerHeight - H) < 160) return;
     clearTimeout(delai);
     delai = window.setTimeout(dimensionner, 160);
-  });
+  }
 
   /* ---------- Boucle ---------- */
 
@@ -452,19 +505,21 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
     heros.visible = rE.bottom > -H * 0.1 && etat !== 'attente';
     if (!calme && etat === 'pose' && avance > 0.3) ceder();
     // Arrivée directe plus bas dans la page : le nom attend qu'on remonte pour tomber.
-    else if (pret && ((etat === 'attente' && avance < 0.3) || (etat === 'chute' && avance < 0.12))) entree(t);
+    else if (pret && ((etat === 'attente' && avance < 0.3) || (etat === 'chute' && avance < 0.25))) entree(t);
     if (!calme && debutPast > 0 && t > debutPast) {
       debutPast = -1;
       lacherPastilles();
     }
 
     // Fin : la chute démarre quand la section occupe assez l'écran.
-    if (!calme && !pretC && rF.top < H * 2.5) monterContact();
     if (pretC && !lacheC && rF.top < H * 0.55) {
       lacheC = true;
       // Départ juste au-dessus de l'écran, où que se trouve la section.
       const ecart = { x: 0, y: -Math.max(0, rF.top) };
-      for (const p of piecesC) Body.translate(p.corps, ecart);
+      for (const p of piecesC) {
+        Body.translate(p.corps, ecart);
+        retenir(p);
+      }
     }
     fin.visible = lacheC && rF.top < H;
 
@@ -473,10 +528,20 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
     reste -= nPas * PAS;
     for (let i = 0; i < nPas; i++) {
       if (heros.visible && !calme) {
+        pieces.forEach(retenir);
         Engine.update(mA, PAS);
         if (etat === 'chute') for (const p of pieces) p.tours.add(p.tourne);
       }
-      if (fin.visible) Engine.update(mC, PAS);
+      if (fin.visible) {
+        piecesC.forEach(retenir);
+        Engine.update(mC, PAS);
+      }
+    }
+    const part = calme ? 1 : reste / PAS;
+    if (aChercher && !prise && !tournage) {
+      aChercher = false;
+      const vise = survol && !!(corpsSous(souris.x, souris.y) || objetSous(souris.x, souris.y));
+      document.documentElement.classList.toggle('saisissable', vise);
     }
 
     if (heros.visible) {
@@ -509,14 +574,14 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
         for (const q of lettres) {
           const e = 1 - q.ecrase;
           q.noeud.scale.set(q.ech * q.etire * (1 + q.ecrase * 0.3), q.ech * e, q.ech);
-          q.noeud.position.set(q.x - L / 2, H / 2 - (q.y + q.dy + (q.h * q.ecrase) / 2), 0);
+          q.noeud.position.set(q.x - L / 2, H / 2 - (q.y + q.dy + (q.h * q.ecrase) / 2), -recul3D());
         }
       }
-      for (const p of pieces) poser(p);
+      for (const p of pieces) poser(p, part, -recul3D());
     }
     if (fin.visible) {
       fin.position.y = -rF.top;
-      piecesC.forEach((p, i) => poser(p, i < 7 ? 0 : 8));
+      piecesC.forEach((p, i) => poser(p, part, i < 7 ? 0 : 8));
     }
 
     /* Projets : le nouvel objet tombe d'en haut, l'ancien repart par le bas. */
@@ -558,9 +623,15 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
     vue.x += (souris.nx - vue.x) * (1 - Math.pow(0.93, f));
     vue.y += (souris.ny - vue.y) * (1 - Math.pow(0.93, f));
     const recul = camera.userData.recul;
-    camera.position.set(vue.x * L * 0.035, -vue.y * H * 0.035, recul);
-    camera.lookAt(0, 0, 0);
-    mur.position.z = vitrine.visible ? -Math.min(L, H) * 0.32 : -(lettres[0].ech * PROFONDEUR) / 2 - 16;
+    const dx = vue.x * L * 0.035;
+    const dy = -vue.y * H * 0.035;
+    camera.position.set(dx, dy, recul);
+    // Projection décentrée : la profondeur bouge avec la souris, mais rien ne grossit ni ne déborde.
+    const e = camera.projectionMatrix.elements;
+    e[8] = (-e[0] * dx) / recul;
+    e[9] = (-e[5] * dy) / recul;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    mur.position.z = vitrine.visible ? -Math.min(L, H) * 0.32 : -recul3D() * 2 - 12;
 
     if (heros.visible || fin.visible || vitrine.visible) {
       rendu.render(scene, camera);
@@ -570,7 +641,6 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
       rendu.clear();
       vide = true;
     }
-    requestAnimationFrame(image);
   }
 
   /** Machine lente : baisse la finesse, puis coupe les ombres. */
@@ -585,15 +655,36 @@ export function demarrerScene(canvas: HTMLCanvasElement, technos: string[], calm
     else if (finesse > 0.7) {
       finesse = finesse > 1 ? Math.max(1, finesse - 0.4) : 0.7;
       rendu.setPixelRatio(finesse);
-      rendu.setSize(L, H);
+      rendu.setSize(L, H, false);
     }
   }
 
   dimensionner();
-  // Premier rendu complet hors champ : compile les shaders pendant l'écran de chargement.
-  rendu.compile(scene, camera);
+  await souffler();
   if (calme) monterAccueil();
-  requestAnimationFrame(image);
+  else {
+    // Tout est construit et compilé d'avance : rien ne se monte pendant le défilement.
+    monterAccueil();
+    await souffler();
+    monterContact();
+    await souffler();
+  }
+  const caches: THREE.Object3D[] = [];
+  scene.traverse((o) => {
+    if (!o.visible) caches.push(o);
+    o.visible = true;
+  });
+  await rendu.compileAsync(scene, camera);
+  for (const o of caches) o.visible = false;
+  const textures = new Set<THREE.Texture>();
+  scene.traverse((o) => {
+    const t = ((o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined)?.map;
+    if (t) textures.add(t);
+  });
+  for (const t of textures) {
+    rendu.initTexture(t);
+    await souffler();
+  }
 
-  return { entrer: () => void (pret = !calme) };
+  return { image, entrer: () => void (pret = !calme) };
 }

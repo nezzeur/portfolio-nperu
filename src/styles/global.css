@@ -40,7 +40,8 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+/* Rien ne doit pouvoir élargir la page. */
+html, body { overflow-x: clip; }
 
 body {
   margin: 0;
@@ -89,7 +90,3 @@ h2 {
 }
 
 ::selection { background: var(--lime); color: var(--graphite); }
-
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-}

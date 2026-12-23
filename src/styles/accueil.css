@@ -23,7 +23,9 @@
 /* La toile passe devant les fonds et derrière les textes (.dessus). */
 .toile {
   position: fixed;
-  inset: 0 auto auto 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 1;
   display: block;
   pointer-events: none;
@@ -31,41 +33,6 @@
 .dessus { position: relative; z-index: 2; }
 .saisissable body { cursor: grab; }
 .tenu body { cursor: grabbing; user-select: none; }
-
-/* ---------- Chargement ---------- */
-
-.chargement { display: none; }
-.charge { overflow: hidden; }
-.charge .chargement {
-  position: fixed;
-  inset: 0;
-  z-index: 50;
-  display: grid;
-  align-items: end;
-  overflow: hidden;
-  padding-left: 2.5vw;
-  background: var(--lime);
-  color: var(--graphite);
-}
-.compteur {
-  width: max-content;
-  font-family: var(--f4llen);
-  font-weight: 800;
-  font-size: min(46svh, 60vw);
-  line-height: 0.95;
-  transform-origin: left bottom;
-}
-.compteur span { display: inline-block; }
-.chargement.tombe {
-  transform: translateY(110%);
-  transition: transform 0.75s cubic-bezier(0.6, 0, 0.9, 0.4) 0.18s;
-}
-.tombe .compteur span {
-  transition: transform 0.6s cubic-bezier(0.5, 0, 0.9, 0.5);
-  transform: translateY(70svh) rotate(18deg);
-}
-.tombe .compteur span:nth-child(2) { transition-delay: 0.08s; transform: translateY(70svh) rotate(-24deg); }
-.tombe .compteur span:nth-child(3) { transition-delay: 0.03s; transform: translateY(70svh) rotate(30deg); }
 
 /* ---------- Menu ---------- */
 
@@ -136,7 +103,7 @@
   white-space: nowrap;
 }
 .nom-plat span:last-child { color: var(--lime); }
-.en3d .nom-plat, .charge .nom-plat { visibility: hidden; }
+.en3d .nom-plat, .attend .nom-plat { visibility: hidden; }
 
 /* ---------- Bandeau ---------- */
 
@@ -262,9 +229,9 @@
   line-height: 1.25;
   letter-spacing: -0.01em;
 }
-.rang.elastique { flex-wrap: nowrap; justify-content: space-between; gap: 0; cursor: default; }
-.elastique li { flex: none; white-space: nowrap; }
-.rang span { display: inline-block; transform-origin: left center; }
+.rang.elastique { flex-wrap: nowrap; gap: 0; cursor: default; }
+.elastique li { flex: none; white-space: nowrap; transform-origin: left center; }
+.rang span { display: inline-block; }
 
 /* ---------- Parcours ---------- */
 
@@ -402,10 +369,10 @@
 }
 
 /* Sans 3D, les fiches prennent toute la place et la page se raccourcit. */
-html:not(.en3d):not(.charge) .place { display: none; }
-html:not(.en3d):not(.charge) .projet { min-height: 0; }
-.calme .ouverture, html:not(.en3d):not(.charge) .ouverture { height: 100svh; }
-.calme .cloture, html:not(.en3d):not(.charge) .cloture { min-height: 0; gap: 4rem; }
+html:not(.en3d):not(.attend) .place { display: none; }
+html:not(.en3d):not(.attend) .projet { min-height: 0; }
+.calme .ouverture, html:not(.en3d):not(.attend) .ouverture { height: 100svh; }
+.calme .cloture, html:not(.en3d):not(.attend) .cloture { min-height: 0; gap: 4rem; }
 .calme .montee { height: auto; }
 .calme .balle { display: none; }
 

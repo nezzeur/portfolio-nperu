@@ -80,12 +80,11 @@ const donnees = {
     <script type="application/ld+json" set:html={JSON.stringify(donnees)} />
     <meta name="theme-color" content="#1B1D1F" />
     <script is:inline>
-      // Écran de chargement : seulement si le script tourne et que les animations sont acceptées.
-      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        document.documentElement.classList.add('charge');
-        // Secours : la page s'ouvre même si la 3D ne répond pas.
-        setTimeout(() => document.documentElement.classList.remove('charge'), 9000);
-      } else document.documentElement.classList.add('calme');
+      // Le nom à plat reste caché le temps que la 3D arrive, puis revient si elle ne répond pas.
+      const racine = document.documentElement;
+      racine.classList.add('attend');
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) racine.classList.add('calme');
+      setTimeout(() => racine.classList.remove('attend'), 8000);
     </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -94,7 +93,6 @@ const donnees = {
   <body>
     <a class="evitement" href="#projets">Aller au contenu</a>
 
-    <div class="chargement" aria-hidden="true"><p class="compteur"><span>0</span></p></div>
     <canvas class="toile" aria-hidden="true" data-technos={JSON.stringify(technos)}></canvas>
 
     <nav class="menu" aria-label="Sections">

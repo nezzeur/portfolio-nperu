@@ -1,68 +1,29 @@
-// Chargement, stack élastique et montée du parcours. La 3D arrive à part, dans scene.ts.
+import Lenis from 'lenis';
+import 'lenis/dist/lenis.css';
+
+// Défilement, stack élastique et montée du parcours. La 3D arrive à part, dans scene.ts.
 const racine = document.documentElement;
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const borne = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
-const attendre = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-/* ---------- Chargement ---------- */
+/* ---------- Défilement et 3D ---------- */
 
-const rideau = document.querySelector<HTMLElement>('.chargement')!;
-const compteur = rideau.querySelector<HTMLElement>('.compteur')!;
-const toile = document.querySelector<HTMLCanvasElement>('.toile')!;
+// Le défilement passe par le même fil que la 3D : objets et page avancent sur la même image.
+const lenis = new Lenis({ lerp: 0.12, anchors: { duration: 1.3 }, stopInertiaOnNavigate: true });
 
-let cible = 0;
-let affiche = 0;
-let arrive: () => void;
-const cent = new Promise<void>((r) => (arrive = r));
-
-/** Le nombre s'élargit avec la progression, jusqu'à remplir l'écran à 100. */
-let vu = 0;
-function compter(t: number) {
-  // Calé sur le temps, pas sur le nombre d'images : même durée sur une machine lente.
-  const f = vu ? Math.min((t - vu) / 16.7, 12) : 1;
-  vu = t;
-  affiche += Math.max(0.35 * f, (cible - affiche) * (1 - 0.925 ** f));
-  affiche = Math.min(affiche, cible);
-  const n = Math.floor(affiche);
-  const texte = String(n);
-  if (compteur.textContent !== texte) compteur.innerHTML = [...texte].map((c) => `<span>${c}</span>`).join('');
-  const plein = rideau.clientWidth * 0.95;
-  const part = 0.16 + 0.84 * (affiche / 100) ** 1.4;
-  compteur.style.transform = `scaleX(${(plein * part) / compteur.offsetWidth})`;
-  if (n >= 100) arrive();
-  else requestAnimationFrame(compter);
-}
+let scene: Awaited<ReturnType<typeof import('./scene')['demarrerScene']>> | null = null;
 
 async function charger() {
-  const anime = racine.classList.contains('charge');
-  await document.fonts.load('800 100px F4llen').catch(() => {});
-  cible = 18;
-  if (anime) requestAnimationFrame(compter);
-  let scene: { entrer: () => void } | null = null;
+  const toile = document.querySelector<HTMLCanvasElement>('.toile')!;
   try {
-    await document.fonts.load('500 20px F4llen');
-    cible = 34;
-    const { demarrerScene } = await import('./scene');
-    cible = 72;
-    // Laisse le compteur se dessiner avant le montage, qui bloque un court instant.
-    await attendre(60);
-    scene = demarrerScene(toile, JSON.parse(toile.dataset.technos!), calme);
+    const [{ demarrerScene }] = await Promise.all([import('./scene'), document.fonts.load('500 20px F4llen')]);
+    scene = await demarrerScene(toile, JSON.parse(toile.dataset.technos!), calme);
     racine.classList.add('en3d');
+    scene.entrer();
   } catch (e) {
     console.warn('3D indisponible, version à plat affichée.', e);
   }
-  cible = 100;
-  if (anime) {
-    await cent;
-    await attendre(180);
-    rideau.classList.add('tombe');
-    await attendre(420);
-  }
-  scene?.entrer();
-  if (anime) {
-    await attendre(500);
-    racine.classList.remove('charge');
-  }
+  racine.classList.remove('attend');
 }
 charger();
 
@@ -74,6 +35,7 @@ const rangs = [...document.querySelectorAll<HTMLElement>('.rang')].map((el) => (
     li: li as HTMLElement,
     texte: li.firstElementChild as HTMLElement,
     n: 0,
+    x: 0,
     poids: 1,
   })),
   large: 0,
@@ -87,8 +49,7 @@ function mesurerRangs() {
     r.el.classList.remove('elastique');
     r.el.style.fontSize = '';
     for (const q of r.mots) {
-      q.li.style.width = '';
-      q.texte.style.transform = '';
+      q.li.style.transform = '';
     }
     if (petit.matches) continue;
     r.el.classList.add('elastique');
@@ -97,7 +58,12 @@ function mesurerRangs() {
     r.large = r.el.clientWidth;
     const corps = (100 * r.large) / (brut.reduce((a, b) => a + b, 0) * 1.09);
     r.el.style.fontSize = `${corps}px`;
-    r.mots.forEach((q, i) => (q.n = (brut[i] * corps) / 100));
+    let x = 0;
+    r.mots.forEach((q, i) => {
+      q.n = (brut[i] * corps) / 100;
+      q.x = x;
+      x += q.n;
+    });
     r.dernier = -1;
   }
 }
@@ -126,10 +92,11 @@ function dessinerRangs() {
     r.dernier = r.large;
     const espace = (r.large * 0.09) / 1.09 / Math.max(1, r.mots.length - 1);
     const dispo = r.large - espace * (r.mots.length - 1);
+    let place = 0;
     for (const q of r.mots) {
       const l = (dispo * q.n * q.poids) / total;
-      q.li.style.width = `${l}px`;
-      q.texte.style.transform = `scaleX(${l / q.n})`;
+      q.li.style.transform = `translateX(${place - q.x}px) scaleX(${l / q.n})`;
+      place += l + espace;
     }
   }
 }
@@ -179,15 +146,17 @@ function dessinerMontee() {
   balle.style.transform = `translate(${x}px, ${y + tombe}px) scale(${1 + plat}, ${1 - plat})`;
 }
 
-function boucle() {
+function boucle(t: number) {
+  lenis.raf(t);
+  scene?.image(t);
   dessinerRangs();
   dessinerMontee();
   requestAnimationFrame(boucle);
 }
 document.fonts.ready.then(() => {
   mesurerRangs();
-  boucle();
 });
+requestAnimationFrame(boucle);
 let delai = 0;
 addEventListener('resize', () => {
   clearTimeout(delai);
