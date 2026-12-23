@@ -1,7 +1,7 @@
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
-// Défilement, stack élastique et montée du parcours. La 3D arrive à part, dans scene.ts.
+// Défilement, recherche par techno et montée du parcours. La 3D arrive à part, dans scene.ts.
 const racine = document.documentElement;
 const calme = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const borne = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -27,87 +27,99 @@ async function charger() {
 }
 charger();
 
-/* ---------- Stack élastique ---------- */
+/* ---------- Stack : chaque touche lance une recherche dans les projets ---------- */
 
-const rangs = [...document.querySelectorAll<HTMLElement>('.rang')].map((el) => ({
-  el,
-  mots: [...el.children].map((li) => ({
-    li: li as HTMLElement,
-    texte: li.firstElementChild as HTMLElement,
-    n: 0,
-    x: 0,
-    poids: 1,
-  })),
-  large: 0,
-  souris: null as number | null,
-  dernier: -1,
+const requete = document.querySelector<HTMLElement>('.requete')!;
+const mot = requete.querySelector<HTMLElement>('.mot')!;
+const touches = [...requete.querySelectorAll<HTMLButtonElement>('[data-techno]')];
+const reponse = requete.querySelector<HTMLElement>('.reponse')!;
+const lignes = [...requete.querySelectorAll<HTMLElement>('.lignes li')].map((li) => ({
+  li,
+  stack: JSON.parse(li.dataset.stack!) as string[],
 }));
-const petit = matchMedia('(max-width: 44rem)');
+let choisie = requete.dataset.depart!;
+let frappe = 0;
 
-function mesurerRangs() {
-  for (const r of rangs) {
-    r.el.classList.remove('elastique');
-    r.el.style.fontSize = '';
-    for (const q of r.mots) {
-      q.li.style.transform = '';
-    }
-    if (petit.matches) continue;
-    r.el.classList.add('elastique');
-    r.el.style.fontSize = '100px';
-    const brut = r.mots.map((q) => q.texte.offsetWidth);
-    r.large = r.el.clientWidth;
-    const corps = (100 * r.large) / (brut.reduce((a, b) => a + b, 0) * 1.09);
-    r.el.style.fontSize = `${corps}px`;
-    let x = 0;
-    r.mots.forEach((q, i) => {
-      q.n = (brut[i] * corps) / 100;
-      q.x = x;
-      x += q.n;
-    });
-    r.dernier = -1;
+/** Efface le mot affiché, puis tape le nouveau. */
+function taper(texte: string) {
+  clearTimeout(frappe);
+  if (calme) {
+    mot.textContent = texte;
+    return;
   }
+  let commun = 0;
+  const avant = mot.textContent!;
+  while (commun < avant.length && avant[commun] === texte[commun]) commun++;
+  const pas = () => {
+    const vu = mot.textContent!;
+    if (vu.length > commun && !texte.startsWith(vu)) mot.textContent = vu.slice(0, -1);
+    else if (vu.length < texte.length) mot.textContent = texte.slice(0, vu.length + 1);
+    else return;
+    frappe = window.setTimeout(pas, 26);
+  };
+  pas();
 }
 
-function dessinerRangs() {
-  if (petit.matches) return;
-  for (const r of rangs) {
-    const c = r.el.getBoundingClientRect();
-    if (c.bottom < 0 || c.top > innerHeight) continue;
-    // Au défilement, une vague traverse la ligne puis s'éteint ; la souris prend le relais.
-    const p = borne((innerHeight - c.top) / (innerHeight * 0.62));
-    const vague = calme ? 0 : 1 - p;
-    let total = 0;
-    let x = 0;
-    let agite = 0;
-    for (const q of r.mots) {
-      const centre = (x + q.n / 2) / r.large;
-      x += q.n;
-      let v = 1 + 2.6 * vague * Math.exp(-((centre - p * 1.1) ** 2) / 0.03);
-      if (r.souris !== null) v = 1 + 0.95 * Math.exp(-((centre - r.souris) ** 2) / 0.02);
-      agite += Math.abs(v - q.poids);
-      q.poids += (v - q.poids) * 0.16;
-      total += q.n * q.poids;
-    }
-    if (agite < 0.003 && r.dernier === r.large) continue;
-    r.dernier = r.large;
-    const espace = (r.large * 0.09) / 1.09 / Math.max(1, r.mots.length - 1);
-    const dispo = r.large - espace * (r.mots.length - 1);
-    let place = 0;
-    for (const q of r.mots) {
-      const l = (dispo * q.n * q.poids) / total;
-      q.li.style.transform = `translateX(${place - q.x}px) scaleX(${l / q.n})`;
-      place += l + espace;
-    }
+function choisir(techno: string) {
+  if (techno === choisie) return;
+  choisie = techno;
+  for (const t of touches) t.setAttribute('aria-pressed', String(t.dataset.techno === techno));
+  taper(techno);
+  let n = 0;
+  for (const { li, stack } of lignes) {
+    const garde = stack.includes(techno);
+    li.hidden = !garde;
+    li.classList.remove('arrive');
+    if (!garde) continue;
+    li.style.setProperty('--rang', String(n++));
+    // Relit la mise en page pour que l'animation reparte de zéro.
+    void li.offsetWidth;
+    li.classList.add('arrive');
   }
+  requete.querySelector('.nombre')!.textContent = String(n);
+  requete.querySelector('.unite')!.textContent = n > 1 ? 'lignes' : 'ligne';
+  requete.querySelector<HTMLElement>('.lignes')!.hidden = !n;
+  requete.querySelector<HTMLElement>('.vide')!.hidden = !!n;
 }
-for (const r of rangs) {
-  r.el.addEventListener('pointermove', (e) => {
-    if (e.pointerType !== 'mouse' || calme) return;
-    const c = r.el.getBoundingClientRect();
-    r.souris = (e.clientX - c.left) / c.width;
-  });
-  r.el.addEventListener('pointerleave', () => (r.souris = null));
+
+// Démonstration : les touches s'enfoncent seules jusqu'au premier geste du visiteur.
+let demo = 0;
+let enVue = false;
+let main = calme || matchMedia('(max-width: 44rem)').matches;
+function prendreLaMain() {
+  main = true;
+  clearInterval(demo);
+  reponse.setAttribute('aria-live', 'polite');
 }
+new IntersectionObserver(
+  ([e]) => {
+    enVue = e.isIntersecting;
+    clearInterval(demo);
+    if (enVue && !main) {
+      const visite = ['Python', 'JavaScript', 'Laravel', 'Firebase', 'HTML et CSS', 'C#', 'Java'];
+      demo = window.setInterval(() => choisir(visite[(visite.indexOf(choisie) + 1) % visite.length]), 2400);
+    }
+  },
+  { threshold: 0.45 },
+).observe(requete);
+
+requete.addEventListener('click', (e) => {
+  const t = (e.target as Element).closest<HTMLButtonElement>('.touche');
+  if (!t) return;
+  prendreLaMain();
+  const autres = touches.filter((x) => x.dataset.techno !== choisie);
+  choisir(t.dataset.techno ?? autres[Math.floor(Math.random() * autres.length)].dataset.techno!);
+});
+requete.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && prendreLaMain());
+
+// Le vrai clavier marche aussi : une lettre passe d'une techno à l'autre parmi celles qui commencent par elle.
+addEventListener('keydown', (e) => {
+  if (!enVue || e.ctrlKey || e.metaKey || e.altKey || e.key.length !== 1) return;
+  const noms = touches.map((t) => t.dataset.techno!).filter((n) => n[0].toLowerCase() === e.key.toLowerCase());
+  if (!noms.length) return;
+  prendreLaMain();
+  choisir(noms[(noms.indexOf(choisie) + 1) % noms.length]);
+});
 
 /* ---------- Parcours : la balle monte une marche par étape ---------- */
 
@@ -149,16 +161,7 @@ function dessinerMontee() {
 function boucle(t: number) {
   lenis.raf(t);
   scene?.image(t);
-  dessinerRangs();
   dessinerMontee();
   requestAnimationFrame(boucle);
 }
-document.fonts.ready.then(() => {
-  mesurerRangs();
-});
 requestAnimationFrame(boucle);
-let delai = 0;
-addEventListener('resize', () => {
-  clearTimeout(delai);
-  delai = window.setTimeout(mesurerRangs, 140);
-});

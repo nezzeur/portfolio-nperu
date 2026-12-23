@@ -2,13 +2,20 @@
 import '@fontsource-variable/hanken-grotesk';
 import '../styles/global.css';
 import '../styles/accueil.css';
-import { contact, projets, stack, parcours } from '../data/contenu';
+import { contact, projets, ailleurs, stack, parcours } from '../data/contenu';
 
 const technos = stack.flatMap((g) => g.elements);
 const defile = ['Jeux', 'Sites', 'Outils', 'API', 'Bases de données', 'Équipe'];
 
 const ancre = (t: string) =>
   t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
+
+// Section Stack : chaque techno renvoie aux projets qui l'utilisent vraiment.
+const lignes = [
+  ...projets.map((p) => ({ titre: p.titre, genre: p.genre as string, url: `#${ancre(p.titre)}`, stack: p.stack })),
+  ...ailleurs,
+];
+const depart = 'Java';
 
 // Référencement
 const titre = 'Noa Peru | Développeur backend en alternance, portfolio';
@@ -189,21 +196,46 @@ const donnees = {
           <p>Ce que j'ai utilisé sur de vrais projets, pas une liste de souhaits.</p>
         </div>
 
-        <div class="stack dessus">
-          {
-            stack.map((groupe) => (
-              <div class="groupe">
-                <h3>{groupe.nom}</h3>
-                <ul class="rang">
+        <div class="requete dessus" data-depart={depart}>
+          <p class="question">
+            <span class="avant">select * from projets where stack =</span>
+            <span class="valeur"><span class="guillemet">'</span><span class="mot">{depart}</span><span class="guillemet">'</span><span class="point" aria-hidden="true"></span></span>
+          </p>
+
+          <div class="clavier">
+            {
+              stack.map((groupe) => (
+                <div class="rangee" role="group" aria-label={groupe.nom}>
                   {groupe.elements.map((e) => (
-                    <li>
-                      <span>{e}</span>
-                    </li>
+                    <button type="button" class="touche" data-techno={e} aria-pressed={e === depart ? 'true' : 'false'}>
+                      {e}
+                    </button>
                   ))}
-                </ul>
-              </div>
-            ))
-          }
+                </div>
+              ))
+            }
+            <div class="rangee">
+              <button type="button" class="touche hasard">Au hasard</button>
+            </div>
+          </div>
+
+          <div class="reponse">
+            <p class="compte">
+              <span class="nombre">{lignes.filter((l) => l.stack.includes(depart)).length}</span>
+              <span class="unite">lignes</span>
+            </p>
+            <ul class="lignes">
+              {lignes.map((l) => (
+                <li data-stack={JSON.stringify(l.stack)} hidden={!l.stack.includes(depart)}>
+                  <a href={l.url}>
+                    <span class="ligne-titre">{l.titre}</span>
+                    <span class="ligne-genre">{l.genre}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <p class="vide" hidden>Utilisé ailleurs que dans les projets de cette page.</p>
+          </div>
         </div>
       </section>
 

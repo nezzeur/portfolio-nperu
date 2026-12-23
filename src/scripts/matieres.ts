@@ -57,8 +57,8 @@ export function creerMatieres() {
   const betonLettre = new THREE.MeshStandardMaterial({
     color: '#E4E6E2', map: texLettre, bumpMap: texLettre, bumpScale: 2, roughness: 0.92,
   });
-  const lime = new THREE.MeshPhysicalMaterial({ color: '#BDFF24', roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.25 });
-  const graphite = new THREE.MeshPhysicalMaterial({ color: '#1F2224', roughness: 0.42, clearcoat: 0.5, clearcoatRoughness: 0.3 });
+  const lime = new THREE.MeshStandardMaterial({ color: '#BDFF24', roughness: 0.32 });
+  const graphite = new THREE.MeshStandardMaterial({ color: '#1F2224', roughness: 0.32 });
   const fonte = new THREE.MeshStandardMaterial({ color: '#3C424A', roughness: 0.6 });
   const blanc = new THREE.MeshStandardMaterial({ color: '#F6F7F4', roughness: 0.55 });
   return { beton, betonLettre, lime, graphite, fonte, blanc };

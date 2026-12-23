@@ -49,8 +49,8 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
   const camera = new THREE.PerspectiveCamera(38, 1, 50, 8000);
   const soleil = new THREE.DirectionalLight('#ffffff', 2.3);
   soleil.castShadow = true;
-  soleil.shadow.mapSize.set(2048, 2048);
-  soleil.shadow.radius = 5;
+  soleil.shadow.mapSize.set(1024, 1024);
+  soleil.shadow.radius = 3;
   soleil.shadow.normalBias = 1.2;
   soleil.shadow.bias = -0.0004;
   scene.add(soleil, soleil.target);
@@ -118,12 +118,15 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
 
   /* ---------- Physique ---------- */
 
-  const moteur = (sommeil: boolean) => {
-    const e = Engine.create({ enableSleeping: sommeil });
+  const moteur = () => {
+    const e = Engine.create({ enableSleeping: true });
     e.gravity.y = 1.25;
     return e;
   };
   const melange = (n: number) => [...Array(n).keys()].sort(() => Math.random() - 0.5);
+
+  const reveiller = (liste: Piece[]) => liste.forEach((p) => Sleeping.set(p.corps, false));
+  const dorment = (liste: Piece[]) => liste.every((p) => p.corps.isSleeping);
 
   function poser(p: Piece, part: number, dz = 0) {
     const { x, y } = p.corps.position;
@@ -133,7 +136,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
   }
 
   // Accueil
-  const mA = moteur(false);
+  const mA = moteur();
   let past: ReturnType<typeof creerPastilles> = [];
   let taillePast = 0;
   let pieces: Piece[] = [];
@@ -259,6 +262,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
   function ceder() {
     etat = 'chute';
     debutPast = Infinity;
+    reveiller(pieces);
     Composite.remove(mA.world, murs[0]);
     for (const q of lettres) {
       Composite.remove(mA.world, q.corps!);
@@ -274,7 +278,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
   /* ---------- Contact : tout ce qui est tombé arrive ici ---------- */
 
   const fin = new THREE.Group();
-  const mC = moteur(true);
+  const mC = moteur();
   let piecesC: Piece[] = [];
   let pretC = false;
   let lacheC = false;
@@ -467,6 +471,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
       if (!calme && debutPast === -1) lacherPastilles();
     }
     if (large && pretC) monterContact();
+    immobiles = 0;
   }
   let delai = 0;
   // Suit la largeur utile et non la fenêtre : une barre de défilement qui apparaît compte aussi.
@@ -486,6 +491,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
   let avant = 0;
   let reste = 0;
   let vide = false;
+  let immobiles = 0;
   let mesures: number[] = [];
 
   function image(t: number) {
@@ -544,8 +550,10 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
       document.documentElement.classList.toggle('saisissable', vise);
     }
 
+    let anime = heros.position.y !== -rE.top || fin.position.y !== -rF.top;
     if (heros.visible) {
       heros.position.y = -rE.top;
+      if (!dorment(pieces) || prise || debutPast > 0) anime = true;
       if (etat === 'pose') {
         const c = el.nom.getBoundingClientRect();
         const proche = souris.dedans && !prise && souris.y > c.top - 160 && souris.y < c.bottom + 120;
@@ -554,7 +562,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
           let v = 1;
           if (proche) {
             const d = (souris.x - q.x) / (etroit() ? L * 1.4 : L);
-            v = 1 + 1.4 * Math.exp(-(d * d) / 0.035);
+            v = 1 + Math.exp(-(d * d) / 0.035);
           }
           const e = v - q.poids;
           if (Math.abs(e) > 0.002) bouge = true;
@@ -570,7 +578,11 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
           }
           q.ecrase *= Math.pow(0.84, f);
         }
-        if (bouge) placerLettres();
+        if (bouge) {
+          placerLettres();
+          reveiller(pieces);
+        }
+        if (bouge || lettres.some((q) => q.dy !== 0 || q.ecrase > 0.001)) anime = true;
         for (const q of lettres) {
           const e = 1 - q.ecrase;
           q.noeud.scale.set(q.ech * q.etire * (1 + q.ecrase * 0.3), q.ech * e, q.ech);
@@ -581,6 +593,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     }
     if (fin.visible) {
       fin.position.y = -rF.top;
+      if (!dorment(piecesC) || prise) anime = true;
       piecesC.forEach((p, i) => poser(p, part, i < 7 ? 0 : 8));
     }
 
@@ -622,6 +635,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     /* Caméra : léger décalage selon la souris, le plan z = 0 reste calé sur la page. */
     vue.x += (souris.nx - vue.x) * (1 - Math.pow(0.93, f));
     vue.y += (souris.ny - vue.y) * (1 - Math.pow(0.93, f));
+    if (Math.abs(souris.nx - vue.x) + Math.abs(souris.ny - vue.y) > 0.002) anime = true;
     const recul = camera.userData.recul;
     const dx = vue.x * L * 0.035;
     const dy = -vue.y * H * 0.035;
@@ -633,13 +647,17 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     mur.position.z = vitrine.visible ? -Math.min(L, H) * 0.32 : -recul3D() * 2 - 12;
 
-    if (heros.visible || fin.visible || vitrine.visible) {
+    // Rien ne bouge : l'image déjà affichée suffit. Aucune 3D à l'écran : la toile disparaît.
+    immobiles = anime || vitrine.visible ? 0 : immobiles + 1;
+    const utile = heros.visible || fin.visible || vitrine.visible;
+    if (utile === vide) {
+      vide = !utile;
+      canvas.style.visibility = utile ? '' : 'hidden';
+      immobiles = 0;
+    }
+    if (utile && immobiles < 3) {
       rendu.render(scene, camera);
-      vide = false;
       surveiller(ecoule);
-    } else if (!vide) {
-      rendu.clear();
-      vide = true;
     }
   }
 
@@ -648,15 +666,18 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     if (dt <= 0 || dt >= 400) return;
     mesures.push(dt);
     if (mesures.length < 60) return;
-    const mediane = mesures.sort((a, b) => a - b)[30];
+    // Une image sur quatre en retard suffit à se voir.
+    const lentes = mesures.filter((x) => x > 25).length;
     mesures = [];
-    if (mediane < 27) return;
-    if (finesse <= 1 && soleil.castShadow) soleil.castShadow = false;
-    else if (finesse > 0.7) {
-      finesse = finesse > 1 ? Math.max(1, finesse - 0.4) : 0.7;
+    if (lentes < 15) return;
+    if (finesse > 0.8) {
+      finesse = finesse > 1 ? Math.max(1, finesse - 0.25) : 0.8;
       rendu.setPixelRatio(finesse);
       rendu.setSize(L, H, false);
-    }
+    } else if (lentes > 40 && soleil.castShadow) soleil.castShadow = false;
+    else return;
+    // Changer la taille efface la toile : on redessine aussitôt.
+    rendu.render(scene, camera);
   }
 
   dimensionner();
