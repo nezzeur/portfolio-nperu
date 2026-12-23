@@ -1,11 +1,14 @@
 ---
 import '@fontsource-variable/hanken-grotesk';
 import '../styles/global.css';
+import '../styles/accueil.css';
 import { contact, projets, stack, parcours } from '../data/contenu';
 
-const lignesNom = ['Noa', 'Peru'];
-const jetons = stack.flatMap((g) => g.elements);
+const technos = stack.flatMap((g) => g.elements);
 const defile = ['Jeux', 'Sites', 'Outils', 'API', 'Bases de données', 'Équipe'];
+
+const ancre = (t: string) =>
+  t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
 
 // Référencement
 const titre = 'Noa Peru | Développeur backend en alternance, portfolio';
@@ -76,6 +79,14 @@ const donnees = {
 
     <script type="application/ld+json" set:html={JSON.stringify(donnees)} />
     <meta name="theme-color" content="#1B1D1F" />
+    <script is:inline>
+      // Écran de chargement : seulement si le script tourne et que les animations sont acceptées.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('charge');
+        // Secours : la page s'ouvre même si la 3D ne répond pas.
+        setTimeout(() => document.documentElement.classList.remove('charge'), 9000);
+      } else document.documentElement.classList.add('calme');
+    </script>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preload" href="/fonts/f4llen/F4llen-ExtraBold.woff2" as="font" type="font/woff2" crossorigin />
@@ -83,40 +94,32 @@ const donnees = {
   <body>
     <a class="evitement" href="#projets">Aller au contenu</a>
 
-    <header class="ouverture nuit">
-      <nav class="menu" aria-label="Sections">
-        <a href="#projets">Projets</a>
-        <a href="#stack">Stack</a>
-        <a href="#parcours">Parcours</a>
-        <a href="#contact">Contact</a>
-      </nav>
+    <div class="chargement" aria-hidden="true"><p class="compteur"><span>0</span></p></div>
+    <canvas class="toile" aria-hidden="true" data-technos={JSON.stringify(technos)}></canvas>
 
-      <div class="accroche">
-        <p class="phrase">
-          Développeur backend en alternance. Je construis ce qui tourne derrière la page, et souvent quelque chose de
-          jouable devant.
-        </p>
-        <p class="situation">3<sup>e</sup> année de BUT Informatique</p>
+    <nav class="menu" aria-label="Sections">
+      <a class="retour" href="#haut">Noa Peru</a>
+      <a href="#projets">Projets</a>
+      <a href="#stack">Stack</a>
+      <a href="#parcours">Parcours</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <header class="ouverture nuit" id="haut">
+      <div class="ouverture-ecran">
+        <div class="accroche dessus">
+          <p class="phrase">
+            Développeur backend en alternance. Je construis ce qui tourne derrière la page, et souvent quelque chose de
+            jouable devant.
+          </p>
+          <p class="situation">3<sup>e</sup> année de BUT Informatique</p>
+        </div>
+
+        <h1 class="nom">
+          <span class="lu">Noa Peru, développeur backend en alternance</span>
+          <span class="nom-plat" aria-hidden="true"><span>Noa</span> <span>Peru</span></span>
+        </h1>
       </div>
-
-      <div class="jetons" aria-hidden="true">
-        {jetons.map((j, i) => <span class:list={['jeton', `t${i % 3}`]}>{j}</span>)}
-      </div>
-
-      <h1 class="nom">
-        <span class="lu">Noa Peru, développeur backend en alternance</span>
-        {
-          lignesNom.map((mot) => (
-            <span class="ligne" aria-hidden="true">
-              {[...mot].map((lettre) => (
-                <span class="lettre">
-                  <span class="glyphe">{lettre}</span>
-                </span>
-              ))}
-            </span>
-          ))
-        }
-      </h1>
     </header>
 
     <div class="bandeau" aria-hidden="true">
@@ -137,25 +140,37 @@ const donnees = {
     </div>
 
     <main>
-      <section class="section jour" id="projets">
-        <div class="entete">
-          <h2>Projets</h2>
-          <p>Huit dépôts publics. Des jeux, des sites, et des outils qui me servent vraiment.</p>
+      <section id="projets" aria-labelledby="titre-projets">
+        <div class="section jour sommaire">
+          <div class="entete dessus">
+            <h2 id="titre-projets">Projets</h2>
+            <p>Huit dépôts publics. Des jeux, des sites, et des outils qui me servent vraiment.</p>
+          </div>
+          <ul class="index dessus">
+            {
+              projets.map((p) => (
+                <li>
+                  <a href={`#${ancre(p.titre)}`}>
+                    <span class="index-titre">{p.titre}</span>
+                    <span class="index-genre">{p.genre}</span>
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
         </div>
 
-        <ul class="projets">
-          {
-            projets.map((p) => (
-              <li class="projet">
+        {
+          projets.map((p) => (
+            <article class:list={['projet', `g-${p.genre.toLowerCase()}`]} id={ancre(p.titre)} data-objet={p.objet}>
+              <div class="fiche dessus">
                 <p class="genre">{p.genre}</p>
                 <h3>{p.titre}</h3>
-                <div class="detail">
-                  <p>{p.resume}</p>
-                  <p class="tech">{p.tech}</p>
-                </div>
+                <p class="resume">{p.resume}</p>
+                <p class="tech">{p.tech}</p>
                 <p class="liens">
                   {p.demo && (
-                    <a href={p.demo.url} aria-label={`${p.demo.libelle} : ${p.titre}`}>
+                    <a class="plein" href={p.demo.url} aria-label={`${p.demo.libelle} : ${p.titre}`}>
                       {p.demo.libelle}
                     </a>
                   )}
@@ -163,26 +178,29 @@ const donnees = {
                     Code
                   </a>
                 </p>
-              </li>
-            ))
-          }
-        </ul>
+              </div>
+              <div class="place" aria-hidden="true" />
+            </article>
+          ))
+        }
       </section>
 
-      <section class="section nuit" id="stack">
+      <section class="section jour" id="stack">
         <div class="entete">
           <h2>Stack</h2>
           <p>Ce que j'ai utilisé sur de vrais projets, pas une liste de souhaits.</p>
         </div>
 
-        <div class="stack">
+        <div class="stack dessus">
           {
             stack.map((groupe) => (
               <div class="groupe">
                 <h3>{groupe.nom}</h3>
-                <ul>
+                <ul class="rang">
                   {groupe.elements.map((e) => (
-                    <li>{e}</li>
+                    <li>
+                      <span>{e}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
@@ -191,748 +209,44 @@ const donnees = {
         </div>
       </section>
 
-      <section class="section jour" id="parcours">
-        <div class="entete">
+      <section class="nuit montee" id="parcours">
+        <div class="montee-ecran">
           <h2>Parcours</h2>
+          <ol class="marches">
+            {
+              parcours.map((etape) => (
+                <li class:list={['marche', { 'en-cours': etape.enCours }]}>
+                  <p class="quand">
+                    {etape.quand}
+                    {etape.enCours && <span class="maintenant">en cours</span>}
+                  </p>
+                  <h3>{etape.titre}</h3>
+                  <p class="texte">{etape.texte}</p>
+                </li>
+              ))
+            }
+          </ol>
+          <span class="balle" aria-hidden="true"></span>
         </div>
-
-        <ol class="parcours">
-          {
-            parcours.map((etape) => (
-              <li class:list={['etape', { 'en-cours': etape.enCours }]}>
-                <p class="quand">
-                  {etape.quand}
-                  {etape.enCours && <span class="maintenant">en cours</span>}
-                </p>
-                <h3>{etape.titre}</h3>
-                <p class="texte">{etape.texte}</p>
-              </li>
-            ))
-          }
-        </ol>
       </section>
     </main>
 
     <footer class="cloture" id="contact">
-      <h2>Discutons.</h2>
-      <p class="invite">Une question, un projet, une proposition. Le plus simple reste un e-mail.</p>
-      <a class="email" href={`mailto:${contact.email}`}>{contact.email}</a>
-      <ul class="reseaux">
-        <li><a href={contact.github}>GitHub</a></li>
-        <li><a href={contact.linkedin}>LinkedIn</a></li>
-        <li><a href={contact.cv}>Télécharger le CV</a></li>
-      </ul>
+      <div class="dessus">
+        <h2>Discutons.</h2>
+        <p class="invite">Une question, un projet, une proposition. Le plus simple reste un e-mail.</p>
+        <a class="email" href={`mailto:${contact.email}`}>{contact.email}</a>
+        <ul class="reseaux">
+          <li><a href={contact.github}>GitHub</a></li>
+          <li><a href={contact.linkedin}>LinkedIn</a></li>
+          <li><a href={contact.cv}>Télécharger le CV</a></li>
+        </ul>
+      </div>
       <p class="mention">Noa Peru, 2026</p>
     </footer>
 
     <script>
-      // Jetons de la stack : ils tombent sur le nom, on peut les attraper et les lancer.
-      // La bibliothèque de physique est chargée à part, après le reste de la page.
-
-      const scene = document.querySelector<HTMLElement>('.ouverture')!;
-      const couche = scene.querySelector<HTMLElement>('.jetons')!;
-      const appui = scene.querySelector<HTMLElement>('.nom')!;
-      const tranquille = window.matchMedia('(prefers-reduced-motion: reduce)');
-
-      async function lancerJetons() {
-        const { default: Matter } = await import('matter-js');
-        const { Engine, Bodies, Body, Composite, Constraint, Sleeping } = Matter;
-        const els = [...couche.querySelectorAll<HTMLElement>('.jeton')].filter((el) => el.offsetWidth > 0);
-        const tailles = els.map((el) => ({ w: el.offsetWidth, h: el.offsetHeight }));
-        couche.classList.add('vivant');
-
-        const moteur = Engine.create({ enableSleeping: true });
-        moteur.gravity.y = 1.15;
-
-        // Une colonne par jeton sur toute la largeur, tirée dans le désordre : répartition régulière.
-        const colonnes = els.map((_, i) => i).sort(() => Math.random() - 0.5);
-        const corps = els.map((el, i) => {
-          const { w, h } = tailles[i];
-          const L = scene.clientWidth;
-          const part = (colonnes[i] + 0.2 + 0.6 * Math.random()) / els.length;
-          const x = w / 2 + 8 + part * (L - w - 16);
-          const c = Bodies.rectangle(x, -90 - i * 85, w, h, {
-            chamfer: { radius: h / 2 - 1 },
-            restitution: 0.35,
-            friction: 0.45,
-            frictionAir: 0.012,
-            angle: (Math.random() - 0.5) * 0.9,
-          });
-          return { el, c, w, h };
-        });
-        Composite.add(moteur.world, corps.map((x) => x.c));
-
-        let murs: any[] = [];
-        function poserMurs() {
-          Composite.remove(moteur.world, murs);
-          const L = scene.clientWidth;
-          const H = scene.clientHeight;
-          // Le sol passe juste sous le haut des lettres du nom.
-          const sol = appui.offsetTop + appui.offsetHeight * 0.16;
-          const fixe = { isStatic: true };
-          murs = [
-            Bodies.rectangle(L / 2, sol + 100, L * 3, 200, fixe),
-            Bodies.rectangle(-100, H / 2 - 2000, 200, H + 6000, fixe),
-            Bodies.rectangle(L + 100, H / 2 - 2000, 200, H + 6000, fixe),
-          ];
-          Composite.add(moteur.world, murs);
-          for (const x of corps) {
-            Sleeping.set(x.c, false);
-            if (x.c.position.x > L - 20 || x.c.position.y > sol)
-              Body.setPosition(x.c, { x: Math.min(x.c.position.x, L - x.w), y: Math.min(x.c.position.y, sol - x.h) });
-          }
-        }
-        poserMurs();
-
-        // Saisie à la main : seul le jeton bloque le défilement tactile, pas la page.
-        for (const x of corps) {
-          let lien: any = null;
-          const point = (e: PointerEvent) => {
-            const r = scene.getBoundingClientRect();
-            return { x: e.clientX - r.left, y: e.clientY - r.top };
-          };
-          x.el.addEventListener('pointerdown', (e) => {
-            x.el.setPointerCapture(e.pointerId);
-            const p = point(e);
-            Sleeping.set(x.c, false);
-            lien = Constraint.create({
-              pointA: p,
-              bodyB: x.c,
-              pointB: { x: p.x - x.c.position.x, y: p.y - x.c.position.y },
-              length: 0,
-              stiffness: 0.18,
-              damping: 0.12,
-            });
-            Composite.add(moteur.world, lien);
-            x.el.classList.add('tenu');
-          });
-          x.el.addEventListener('pointermove', (e) => {
-            if (!lien) return;
-            lien.pointA = point(e);
-            Sleeping.set(x.c, false);
-          });
-          const lacher = () => {
-            if (!lien) return;
-            Composite.remove(moteur.world, lien);
-            lien = null;
-            x.el.classList.remove('tenu');
-          };
-          x.el.addEventListener('pointerup', lacher);
-          x.el.addEventListener('pointercancel', lacher);
-        }
-
-        let visible = true;
-        let tourne = false;
-        // Pas fixe de 1/60 s rattrapé sur le temps réel : même vitesse à 60, 120 ou 144 Hz.
-        const PAS = 1000 / 60;
-        let avant = performance.now();
-        let reste = 0;
-        function pas(maintenant: number) {
-          if (!visible) {
-            tourne = false;
-            return;
-          }
-          reste += Math.min(maintenant - avant, 100);
-          avant = maintenant;
-          while (reste >= PAS) {
-            Engine.update(moteur, PAS);
-            reste -= PAS;
-          }
-          for (const x of corps) {
-            const { position: q, angle } = x.c;
-            x.el.style.transform = `translate(${q.x - x.w / 2}px, ${q.y - x.h / 2}px) rotate(${angle}rad)`;
-          }
-          requestAnimationFrame(pas);
-        }
-        new IntersectionObserver(([entree]) => {
-          visible = entree.isIntersecting;
-          if (visible && !tourne) {
-            tourne = true;
-            avant = performance.now();
-            requestAnimationFrame(pas);
-          }
-        }).observe(scene);
-
-        let delai = 0;
-        window.addEventListener('resize', () => {
-          clearTimeout(delai);
-          delai = window.setTimeout(poserMurs, 200);
-        });
-      }
-
-      if (!tranquille.matches) {
-        document.fonts.ready.then(() => setTimeout(lancerJetons, 900));
-      }
-    </script>
-
-    <script>
-      // Nom élastique : chaque lettre s'élargit à l'approche du pointeur, les autres se resserrent.
-      const nom = document.querySelector<HTMLElement>('.nom')!;
-      const lignes = [...nom.querySelectorAll<HTMLElement>('.ligne')].map((el) => ({
-        el,
-        lettres: [...el.querySelectorAll<HTMLElement>('.lettre')].map((boite) => ({
-          boite,
-          glyphe: boite.querySelector<HTMLElement>('.glyphe')!,
-          naturelle: 0,
-          poids: 1,
-        })),
-        largeur: 0,
-      }));
-
-      const calme = window.matchMedia('(prefers-reduced-motion: reduce)');
-      const AMPLITUDE = 1.5;
-      const PORTEE = 0.2;
-
-      let pointeur: number | null = null;
-      let vague: number | null = null;
-      let actif = false;
-
-      function mesurer() {
-        const uneLigne = getComputedStyle(nom).flexDirection === 'row';
-        const dispo = nom.clientWidth;
-        const espace = uneLigne ? 0.045 * dispo : 0;
-        // Une ligne : même corps pour les deux mots, la largeur se partage au prorata.
-        const brutes = lignes.map((l) => {
-          l.el.style.fontSize = '100px';
-          l.el.style.width = 'auto';
-          for (const x of l.lettres) {
-            x.boite.style.width = 'auto';
-            x.glyphe.style.transform = 'none';
-          }
-          return l.lettres.map((x) => x.glyphe.getBoundingClientRect().width);
-        });
-        const somme = (t: number[]) => t.reduce((a, b) => a + b, 0);
-        const total = somme(brutes.map(somme));
-
-        lignes.forEach((l, i) => {
-          const brute = somme(brutes[i]);
-          l.largeur = uneLigne ? ((dispo - espace) * brute) / total : dispo;
-          const corps = (100 * l.largeur) / brute;
-          l.el.style.fontSize = `${corps}px`;
-          l.el.style.width = `${l.largeur}px`;
-          l.lettres.forEach((x, j) => (x.naturelle = (brutes[i][j] * corps) / 100));
-        });
-        dessiner(true);
-      }
-
-      function dessiner(immediat = false) {
-        let bouge = false;
-        const cadre = nom.getBoundingClientRect();
-        const cible = vague ?? pointeur;
-
-        for (const l of lignes) {
-          const gauche = l.el.getBoundingClientRect().left;
-          let curseur = gauche;
-          for (const x of l.lettres) {
-            const largeur = parseFloat(x.boite.style.width) || x.naturelle;
-            const centre = curseur + largeur / 2;
-            curseur += largeur;
-            let voulu = 1;
-            if (cible !== null) {
-              const d = (cible - centre) / cadre.width;
-              voulu = 1 + AMPLITUDE * Math.exp(-(d * d) / (PORTEE * PORTEE));
-            }
-            const ecart = voulu - x.poids;
-            x.poids = immediat ? voulu : x.poids + ecart * 0.14;
-            if (Math.abs(ecart) > 0.002) bouge = true;
-          }
-          const total = l.lettres.reduce((s, x) => s + x.naturelle * x.poids, 0);
-          for (const x of l.lettres) {
-            const largeur = (x.naturelle * x.poids * l.largeur) / total;
-            x.boite.style.width = `${largeur}px`;
-            x.glyphe.style.transform = `scaleX(${largeur / x.naturelle})`;
-          }
-        }
-
-        if (bouge || vague !== null) requestAnimationFrame(() => dessiner());
-        else actif = false;
-      }
-
-      function reveiller() {
-        if (actif || calme.matches) return;
-        actif = true;
-        requestAnimationFrame(() => dessiner());
-      }
-
-      // Une seule vague à l'ouverture, pour montrer que le nom réagit.
-      function ouverture() {
-        if (calme.matches) return;
-        const cadre = nom.getBoundingClientRect();
-        const debut = performance.now();
-        const duree = 1700;
-        const pas = (t: number) => {
-          const p = Math.min(1, (t - debut) / duree);
-          const doux = 1 - Math.pow(1 - p, 3);
-          vague = cadre.left - cadre.width * 0.3 + cadre.width * 1.6 * doux;
-          if (p < 1) requestAnimationFrame(pas);
-          else vague = null;
-        };
-        requestAnimationFrame(pas);
-        reveiller();
-      }
-
-      window.addEventListener('pointermove', (e) => {
-        const cadre = nom.getBoundingClientRect();
-        const proche = e.clientY > cadre.top - 140 && e.clientY < cadre.bottom + 140;
-        pointeur = proche ? e.clientX : null;
-        reveiller();
-      });
-      window.addEventListener('pointerleave', () => {
-        pointeur = null;
-        reveiller();
-      });
-      window.addEventListener('pointerup', (e) => {
-        if (e.pointerType !== 'mouse') {
-          pointeur = null;
-          reveiller();
-        }
-      });
-
-      let attente = 0;
-      window.addEventListener('resize', () => {
-        clearTimeout(attente);
-        attente = window.setTimeout(mesurer, 120);
-      });
-
-      document.fonts.load('800 100px F4llen').then(() => {
-        mesurer();
-        nom.classList.add('pret');
-        ouverture();
-      });
+      import '../scripts/page';
     </script>
   </body>
 </html>
-
-<style>
-  /* Texte du titre pour lecteurs d'écran et moteurs ; les lettres animées sont décoratives. */
-  .lu {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-
-  .evitement {
-    position: absolute;
-    left: 1rem;
-    top: -4rem;
-    z-index: 10;
-    padding: 0.5rem 1rem;
-    background: var(--lime);
-    color: var(--graphite);
-    font-weight: 600;
-  }
-  .evitement:focus { top: 1rem; }
-
-  /* ---------- Ouverture ---------- */
-
-  .ouverture {
-    position: relative;
-    min-height: 100svh;
-    display: grid;
-    grid-template-rows: auto 1fr auto;
-    padding: 1.5rem var(--marge) clamp(1rem, 2.5vw, 2.5rem);
-    overflow: hidden;
-  }
-
-  .menu {
-    position: relative;
-    z-index: 3;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.25rem clamp(1.25rem, 3vw, 2.75rem);
-    font-family: var(--f4llen);
-    font-weight: 500;
-    font-size: 0.85rem;
-  }
-  .menu a {
-    padding: 0.4rem 0;
-    text-decoration: none;
-  }
-  .menu a:hover { color: var(--lime); }
-
-  .accroche {
-    align-self: center;
-    padding-block: 2.5rem;
-  }
-
-  .phrase {
-    max-width: 21ch;
-    font-family: var(--f4llen);
-    font-weight: 400;
-    font-size: clamp(1.45rem, 3.3vw, 3.25rem);
-    line-height: 1.18;
-    letter-spacing: -0.01em;
-  }
-
-  .situation {
-    margin-top: clamp(1rem, 2vw, 1.75rem);
-    color: var(--lime);
-    font-weight: 600;
-  }
-  .situation sup { font-size: 0.6em; }
-
-  .nom {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-end;
-    font-family: var(--f4llen);
-    font-weight: 800;
-    line-height: 0.95;
-    letter-spacing: 0;
-    color: var(--beton);
-    opacity: 0;
-    user-select: none;
-  }
-  .nom.pret { opacity: 1; transition: opacity 0.3s ease; }
-
-  .ligne {
-    display: flex;
-    white-space: nowrap;
-    font-size: 12vw;
-  }
-  .ligne:last-child { color: var(--lime); }
-
-  .lettre { display: block; flex: none; }
-  .glyphe {
-    display: inline-block;
-    transform-origin: left center;
-    will-change: transform;
-  }
-
-  /* Jetons : sans animation, ils restent rangés à droite de l'accroche. */
-  .jetons {
-    position: absolute;
-    top: 22%;
-    right: var(--marge);
-    z-index: 2;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: flex-end;
-    gap: 0.5rem;
-    width: min(42%, 34rem);
-    pointer-events: none;
-    /* Cachés tant que la physique n'a pas démarré, sinon ils clignotent à droite au chargement. */
-    visibility: hidden;
-  }
-  .jetons.vivant {
-    inset: 0;
-    display: block;
-    width: auto;
-    visibility: visible;
-  }
-  @media (prefers-reduced-motion: reduce) and (min-width: 44.01rem) {
-    .jetons { visibility: visible; }
-  }
-
-  .jeton {
-    padding: 0.55em 1.15em 0.6em;
-    border-radius: 999px;
-    font-family: var(--f4llen);
-    font-weight: 500;
-    font-size: clamp(0.8rem, 1.25vw, 1.15rem);
-    line-height: 1;
-    white-space: nowrap;
-    user-select: none;
-  }
-  .jeton.t0 { background: var(--lime); color: var(--graphite); }
-  .jeton.t1 { background: var(--beton); color: var(--graphite); }
-  .jeton.t2 { box-shadow: inset 0 0 0 2px var(--beton); color: var(--beton); background: var(--graphite); }
-
-  .vivant .jeton {
-    position: absolute;
-    top: 0;
-    left: 0;
-    transform: translate(-999px, -999px);
-    pointer-events: auto;
-    touch-action: none;
-    cursor: grab;
-    will-change: transform;
-  }
-  .vivant .jeton.tenu { cursor: grabbing; }
-
-  /* ---------- Bandeau ---------- */
-
-  .bandeau {
-    overflow: hidden;
-    background: var(--lime);
-    color: var(--graphite);
-    padding-block: clamp(0.7rem, 1.4vw, 1.2rem);
-  }
-  .piste {
-    display: flex;
-    width: max-content;
-    animation: defiler 26s linear infinite;
-  }
-  .serie { display: flex; }
-  .serie span {
-    display: inline-flex;
-    align-items: center;
-    font-family: var(--f4llen);
-    font-weight: 800;
-    font-size: clamp(1.2rem, 2.6vw, 2.4rem);
-    line-height: 1;
-    white-space: nowrap;
-  }
-  .serie svg {
-    width: 0.7em;
-    height: 0.7em;
-    margin-inline: 0.9em;
-    fill: currentColor;
-  }
-  @keyframes defiler {
-    to { transform: translateX(-50%); }
-  }
-
-  /* ---------- Sections ---------- */
-
-  .section { padding: var(--bloc) var(--marge); overflow-x: clip; }
-
-  /* Les titres arrivent étirés puis se détendent, comme le nom. */
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      .section h2,
-      .cloture h2 {
-        transform-origin: left center;
-        animation: detendre linear both;
-        animation-timeline: view();
-        animation-range: entry 0% entry 90%;
-      }
-    }
-  }
-  @keyframes detendre {
-    from { transform: scaleX(1.7); }
-    to { transform: scaleX(1); }
-  }
-
-  .entete {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-    align-items: end;
-    gap: 1rem clamp(1.5rem, 5vw, 5rem);
-    margin-bottom: clamp(2.25rem, 5vw, 4.5rem);
-  }
-  .entete p {
-    max-width: 40ch;
-    color: var(--discret);
-  }
-
-  /* ---------- Projets ---------- */
-
-  .projet {
-    display: grid;
-    grid-template-columns: 4.5rem minmax(0, 1.15fr) minmax(0, 1fr) auto;
-    align-items: baseline;
-    gap: 0.75rem clamp(1rem, 3vw, 3rem);
-    padding: clamp(1.25rem, 2.4vw, 2.1rem) clamp(0.5rem, 1vw, 1rem);
-    margin-inline: calc(-1 * clamp(0.5rem, 1vw, 1rem));
-    border-top: 2px solid var(--encre);
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-  .projet:last-child { border-bottom: 2px solid var(--encre); }
-
-  .projet:hover,
-  .projet:focus-within {
-    background: var(--lime);
-  }
-  .projet:hover h3 { transform: scaleX(1.1); }
-
-  .genre {
-    color: var(--discret);
-    font-weight: 600;
-  }
-
-  .projet h3 {
-    font-family: var(--f4llen);
-    font-weight: 700;
-    font-size: clamp(1.3rem, 2.5vw, 2.35rem);
-    line-height: 1.08;
-    letter-spacing: -0.015em;
-    transform-origin: left center;
-    transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.25, 1);
-  }
-
-  .detail { max-width: 46ch; }
-  .tech {
-    margin-top: 0.5rem;
-    color: var(--discret);
-    font-weight: 600;
-    font-size: 0.92em;
-  }
-
-  .liens {
-    display: flex;
-    gap: 1.25rem;
-    justify-content: flex-end;
-    min-width: 9.5rem;
-    font-family: var(--f4llen);
-    font-weight: 500;
-    font-size: 0.82rem;
-  }
-  .liens a {
-    text-decoration: underline;
-    text-decoration-thickness: 2px;
-    text-underline-offset: 5px;
-  }
-  .liens a:hover { text-decoration-thickness: 4px; }
-
-  /* ---------- Stack ---------- */
-
-  .stack {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 2.5rem clamp(1.5rem, 3vw, 3rem);
-  }
-
-  .groupe h3 {
-    padding-bottom: 0.9rem;
-    margin-bottom: 1rem;
-    border-bottom: 2px solid var(--lime);
-    font-family: var(--f4llen);
-    font-weight: 500;
-    font-size: 1rem;
-    color: var(--lime);
-  }
-  .groupe li {
-    font-family: var(--f4llen);
-    font-weight: 400;
-    font-size: clamp(1.05rem, 1.6vw, 1.5rem);
-    line-height: 1.5;
-  }
-
-  /* ---------- Parcours ---------- */
-
-  .etape {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) minmax(0, 1.6fr);
-    align-items: baseline;
-    gap: 0.5rem clamp(1rem, 3vw, 3rem);
-    padding-block: clamp(1.1rem, 2.2vw, 1.9rem);
-    border-top: 2px solid var(--encre);
-  }
-  .etape:last-child { border-bottom: 2px solid var(--encre); }
-
-  .quand {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: baseline;
-    gap: 0.4rem 0.9rem;
-    color: var(--discret);
-    font-weight: 600;
-  }
-
-  .maintenant {
-    padding: 0.1em 0.75em 0.2em;
-    border-radius: 999px;
-    background: var(--lime);
-    color: var(--graphite);
-    font-size: 0.85em;
-  }
-
-  .etape h3 {
-    font-family: var(--f4llen);
-    font-weight: 700;
-    font-size: clamp(1.2rem, 2.1vw, 1.9rem);
-    line-height: 1.1;
-    letter-spacing: -0.015em;
-  }
-  .texte { max-width: 44ch; }
-
-  /* ---------- Clôture ---------- */
-
-  .cloture {
-    overflow-x: clip;
-    padding: var(--bloc) var(--marge) 2rem;
-    background: var(--lime);
-    color: var(--graphite);
-  }
-  .cloture h2 { font-size: clamp(2.6rem, 10vw, 9.5rem); line-height: 0.92; }
-
-  .invite {
-    max-width: 38ch;
-    margin-top: clamp(1.25rem, 2.5vw, 2rem);
-    font-weight: 500;
-  }
-
-  .email {
-    display: inline-block;
-    margin-top: clamp(1.75rem, 4vw, 3.5rem);
-    font-family: var(--f4llen);
-    font-weight: 500;
-    font-size: clamp(1rem, 4.6vw, 4.25rem);
-    line-height: 1.1;
-    letter-spacing: -0.02em;
-    text-decoration: underline;
-    text-decoration-thickness: 0.06em;
-    text-underline-offset: 0.16em;
-    overflow-wrap: anywhere;
-  }
-  .email:hover { text-decoration-thickness: 0.11em; }
-
-  .reseaux {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: clamp(1.75rem, 4vw, 3.5rem);
-  }
-  .reseaux a {
-    display: inline-block;
-    padding: 0.7em 1.4em;
-    border-radius: 999px;
-    background: var(--graphite);
-    color: var(--beton);
-    font-family: var(--f4llen);
-    font-weight: 500;
-    font-size: 0.82rem;
-    text-decoration: none;
-  }
-  .reseaux a:hover { background: var(--beton); color: var(--graphite); }
-
-  .mention {
-    margin-top: clamp(3rem, 8vw, 6rem);
-    font-size: 0.9em;
-    font-weight: 500;
-  }
-
-  /* ---------- Petits écrans ---------- */
-
-  @media (max-width: 62rem) {
-    .projet {
-      grid-template-columns: 4rem minmax(0, 1fr);
-    }
-    .projet .detail,
-    .projet .liens { grid-column: 2; }
-    .liens { justify-content: flex-start; }
-    .stack { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .etape { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
-    .etape .texte { grid-column: 2; }
-  }
-
-  @media (max-width: 44rem) {
-    .menu { justify-content: flex-start; }
-    .jeton:nth-child(n + 10) { display: none; }
-    .nom {
-      flex-direction: column;
-      align-items: stretch;
-      gap: 0.6rem;
-    }
-    .ligne { font-size: 26vw; }
-    .entete { grid-template-columns: 1fr; }
-    .projet { grid-template-columns: 1fr; gap: 0.5rem; }
-    .projet .detail,
-    .projet .liens { grid-column: 1; }
-    .projet .liens { margin-top: 0.5rem; }
-    .etape { grid-template-columns: 1fr; gap: 0.35rem; }
-    .etape .texte { grid-column: 1; }
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    .projet { transition: none; }
-    .projet h3 { transition: none; }
-    .piste { animation: none; }
-  }
-</style>

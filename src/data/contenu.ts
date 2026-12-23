@@ -11,6 +11,8 @@ export const contact = {
 export type Projet = {
   titre: string;
   genre: 'Jeu' | 'Web' | 'Outil';
+  /** Objet 3D associé, défini dans src/scripts/objets.ts. */
+  objet: string;
   resume: string;
   tech: string;
   demo?: { libelle: string; url: string };
@@ -20,6 +22,7 @@ export type Projet = {
 export const projets: Projet[] = [
   {
     titre: 'LoLdle en ligne',
+    objet: 'devinette',
     genre: 'Jeu',
     resume:
       'Un jeu de devinette sur les champions de League of Legends. Comptes joueurs et classement stockés sur Firebase.',
@@ -29,6 +32,7 @@ export const projets: Projet[] = [
   },
   {
     titre: 'Marathon du web',
+    objet: 'vinyle',
     genre: 'Web',
     resume:
       "Un blog musical construit en équipe pendant le marathon de l'IUT. Articles, lecteur audio intégré, déploiement automatisé.",
@@ -37,6 +41,7 @@ export const projets: Projet[] = [
   },
   {
     titre: 'Serveur MCP e-mail',
+    objet: 'enveloppe',
     genre: 'Outil',
     resume:
       'Un serveur Model Context Protocol qui laisse un assistant IA envoyer des e-mails par SMTP, avec validation des adresses.',
@@ -45,6 +50,7 @@ export const projets: Projet[] = [
   },
   {
     titre: 'Bomberman',
+    objet: 'bombe',
     genre: 'Jeu',
     resume:
       'Un mode solo contre une IA, sur des niveaux générés aléatoirement. Architecture MVC du début à la fin.',
@@ -53,6 +59,7 @@ export const projets: Projet[] = [
   },
   {
     titre: 'O-de-France',
+    objet: 'caisses',
     genre: 'Outil',
     resume:
       'Une application de gestion des clients, des commandes et des stocks. Projet de BUT mené à quatre, avec tickets et tests.',
@@ -61,6 +68,7 @@ export const projets: Projet[] = [
   },
   {
     titre: 'Menu Resto Semaine',
+    objet: 'cloche',
     genre: 'Web',
     resume:
       "Le site d'un restaurant local. Le menu de la semaine s'ajoute avec un simple fichier texte.",
@@ -70,6 +78,7 @@ export const projets: Projet[] = [
   },
   {
     titre: 'Piano virtuel',
+    objet: 'piano',
     genre: 'Jeu',
     resume:
       'Un piano jouable au clavier ou à la souris, qui rejoue aussi quelques mélodies connues tout seul.',
@@ -79,6 +88,7 @@ export const projets: Projet[] = [
   },
   {
     titre: 'AutoClicker',
+    objet: 'curseur',
     genre: 'Outil',
     resume: 'Un auto-clicker de bureau avec raccourci clavier et intervalle réglable.',
     tech: 'C#, Avalonia, .NET 8',
