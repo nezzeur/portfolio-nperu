@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import Matter from 'matter-js';
 import { creerMatieres, lettre, pastille, GLYPHES } from './matieres';
+import { creerObjet, type Objet } from './objets';
 
 const { Engine, Bodies, Body, Composite, Constraint, Sleeping, Query } = Matter;
 const PAS = 1000 / 60;
@@ -323,13 +324,31 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     Composite.add(mC.world, piecesC.map((q) => q.corps));
   }
 
-  scene.add(heros, fin);
+  /* ---------- Projets ---------- */
+
+  const vitrine = new THREE.Group();
+  const montrer = (article: HTMLElement) => {
+    const objet: Objet = creerObjet(article.dataset.objet!, m);
+    const pivot = new THREE.Group();
+    pivot.add(objet.groupe);
+    vitrine.add(pivot);
+    return { article, place: article.querySelector<HTMLElement>('.place')!, objet, pivot, elan: 0, rx: 0, ry: 0, visible: false };
+  };
+  const projets: ReturnType<typeof montrer>[] = [];
+  for (const article of document.querySelectorAll<HTMLElement>('.projet[data-objet]')) {
+    projets.push(montrer(article));
+    await souffler();
+  }
+
+  scene.add(heros, vitrine, fin);
 
   /* ---------- Pointeur ---------- */
 
   const souris = { x: 0, y: 0, dedans: false, nx: 0, ny: 0 };
   const vue = { x: 0, y: 0 };
   let prise: { monde: Matter.World; lien: Matter.Constraint; origine: HTMLElement } | null = null;
+  let tournage: { p: (typeof projets)[number]; x: number; y: number } | null = null;
+  const rayon = new THREE.Raycaster();
 
   function corpsSous(x: number, y: number) {
     for (const [origine, monde, liste] of [[el.fin, mC.world, piecesC], [el.ecran, mA.world, etat === 'pose' ? pieces : []]] as const) {
@@ -341,9 +360,18 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     }
     return null;
   }
-  const interactif = (e: Event) => !!(e.target as Element).closest?.('a, button, input, textarea, label, .place');
+  function objetSous(x: number, y: number) {
+    rayon.setFromCamera(new THREE.Vector2((x / L) * 2 - 1, 1 - (y / H) * 2), camera);
+    for (const p of projets) {
+      if (!p.visible) continue;
+      const t = rayon.intersectObject(p.pivot, true)[0];
+      if (t) return { p, cible: t.object };
+    }
+    return null;
+  }
+  const interactif = (e: Event) => !!(e.target as Element).closest?.('a, button');
 
-  // La recherche de la pièce survolée coûte cher : une seule par image, faite dans la boucle.
+  // La recherche de l'objet survolé coûte cher : une seule par image, faite dans la boucle.
   let survol = false;
   let aChercher = false;
 
@@ -360,6 +388,12 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
         const r = prise.origine.getBoundingClientRect();
         prise.lien.pointA = { x: e.clientX - r.left, y: e.clientY - r.top };
         if (prise.lien.bodyB) Sleeping.set(prise.lien.bodyB, false);
+      } else if (tournage) {
+        tournage.p.ry += (e.clientX - tournage.x) * 0.009;
+        tournage.p.rx += (e.clientY - tournage.y) * 0.006;
+        tournage.p.elan = (e.clientX - tournage.x) * 0.009;
+        tournage.x = e.clientX;
+        tournage.y = e.clientY;
       } else if (e.pointerType === 'mouse') {
         survol = !interactif(e);
         aChercher = true;
@@ -368,18 +402,28 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     addEventListener('pointerdown', (e) => {
       if (interactif(e) || e.button) return;
       const c = corpsSous(e.clientX, e.clientY);
-      if (!c) return;
-      Sleeping.set(c.b, false);
-      const lien = Constraint.create({
-        pointA: c.p, bodyB: c.b, pointB: { x: c.p.x - c.b.position.x, y: c.p.y - c.b.position.y }, length: 0, stiffness: 0.16, damping: 0.12,
-      });
-      Composite.add(c.monde, lien);
-      prise = { monde: c.monde, lien, origine: c.origine };
-      document.documentElement.classList.add('tenu');
+      if (c) {
+        Sleeping.set(c.b, false);
+        const lien = Constraint.create({
+          pointA: c.p, bodyB: c.b, pointB: { x: c.p.x - c.b.position.x, y: c.p.y - c.b.position.y }, length: 0, stiffness: 0.16, damping: 0.12,
+        });
+        Composite.add(c.monde, lien);
+        prise = { monde: c.monde, lien, origine: c.origine };
+        document.documentElement.classList.add('tenu');
+        return;
+      }
+      const o = objetSous(e.clientX, e.clientY);
+      if (!o) return;
+      if (!o.p.objet.clic?.(o.cible) && e.pointerType !== 'mouse') o.p.elan = 0.22;
+      if (e.pointerType === 'mouse') {
+        tournage = { p: o.p, x: e.clientX, y: e.clientY };
+        document.documentElement.classList.add('tenu');
+      }
     });
     const lacher = (e: PointerEvent) => {
       if (prise) Composite.remove(prise.monde, prise.lien);
       prise = null;
+      tournage = null;
       document.documentElement.classList.remove('tenu');
       if (e.pointerType !== 'mouse') souris.dedans = false;
     };
@@ -387,7 +431,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     addEventListener('pointercancel', lacher);
     document.documentElement.addEventListener('pointerleave', () => (souris.dedans = false));
     // Pas de sélection de texte en tirant un objet, et sur écran tactile seule une pièce bloque le défilement.
-    addEventListener('selectstart', (e) => prise && e.preventDefault());
+    addEventListener('selectstart', (e) => (prise || tournage) && e.preventDefault());
     addEventListener('touchstart', (e) => {
       const t = e.touches[0];
       if (!interactif(e) && corpsSous(t.clientX, t.clientY)) e.preventDefault();
@@ -455,6 +499,7 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     const dt = Math.min(ecoule, 100);
     avant = t;
     const f = dt / PAS;
+    const s = t / 1000;
 
     const rE = el.ecran.getBoundingClientRect();
     const rP = el.piste.getBoundingClientRect();
@@ -499,9 +544,9 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
       }
     }
     const part = calme ? 1 : reste / PAS;
-    if (aChercher && !prise) {
+    if (aChercher && !prise && !tournage) {
       aChercher = false;
-      const vise = survol && !!corpsSous(souris.x, souris.y);
+      const vise = survol && !!(corpsSous(souris.x, souris.y) || objetSous(souris.x, souris.y));
       document.documentElement.classList.toggle('saisissable', vise);
     }
 
@@ -552,6 +597,41 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
       piecesC.forEach((p, i) => poser(p, part, i < 7 ? 0 : 8));
     }
 
+    /* Projets : le nouvel objet tombe d'en haut, l'ancien repart par le bas. */
+    let nProjets = 0;
+    for (const p of projets) {
+      const r = p.article.getBoundingClientRect();
+      const d = (r.top + r.height / 2 - H / 2) / H;
+      p.visible = calme ? Math.abs(d) < 0.9 : Math.abs(d) < 0.86;
+      p.pivot.visible = p.visible;
+      if (!p.visible) continue;
+      nProjets++;
+      const q = p.place.getBoundingClientRect();
+      const taille = Math.min(q.width, q.height) * 0.43;
+      const k = Math.max(0, Math.abs(d) - 0.12) / 0.6;
+      const chute = Math.sign(d) * Math.pow(k, 1.9) * H * 1.02;
+      const repos = q.top + q.height / 2 - (calme ? 0 : r.top);
+      p.pivot.position.set(q.left + q.width / 2 - L / 2, H / 2 - repos + (calme ? 0 : chute), 0);
+      p.pivot.scale.setScalar(taille);
+      if (tournage?.p !== p) {
+        p.ry += p.elan * f;
+        p.elan *= Math.pow(0.95, f);
+        // Revient doucement de face une fois lâché.
+        const tour = Math.round(p.ry / (Math.PI * 2)) * Math.PI * 2;
+        if (Math.abs(p.elan) < 0.01) p.ry += (tour - p.ry) * (1 - Math.pow(0.97, f));
+        p.rx *= Math.pow(0.95, f);
+      }
+      const [a, b, c] = p.objet.repos;
+      const flotte = calme ? 0 : 1;
+      p.pivot.rotation.set(
+        a + p.rx + vue.y * 0.14 + (calme ? 0 : d * 1.5),
+        b + p.ry + vue.x * 0.4 + Math.sin(s * 0.6) * 0.1 * flotte,
+        c + (calme ? 0 : d * 1.1),
+      );
+      p.objet.anime?.(calme ? 1.2 : s);
+    }
+    vitrine.visible = nProjets > 0;
+
     /* Caméra : léger décalage selon la souris, le plan z = 0 reste calé sur la page. */
     vue.x += (souris.nx - vue.x) * (1 - Math.pow(0.93, f));
     vue.y += (souris.ny - vue.y) * (1 - Math.pow(0.93, f));
@@ -564,11 +644,12 @@ export async function demarrerScene(canvas: HTMLCanvasElement, technos: string[]
     const e = camera.projectionMatrix.elements;
     e[8] = (-e[0] * dx) / recul;
     e[9] = (-e[5] * dy) / recul;
-    mur.position.z = -recul3D() * 2 - 12;
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    mur.position.z = vitrine.visible ? -Math.min(L, H) * 0.32 : -recul3D() * 2 - 12;
 
     // Rien ne bouge : l'image déjà affichée suffit. Aucune 3D à l'écran : la toile disparaît.
-    immobiles = anime ? 0 : immobiles + 1;
-    const utile = heros.visible || fin.visible;
+    immobiles = anime || vitrine.visible ? 0 : immobiles + 1;
+    const utile = heros.visible || fin.visible || vitrine.visible;
     if (utile === vide) {
       vide = !utile;
       canvas.style.visibility = utile ? '' : 'hidden';

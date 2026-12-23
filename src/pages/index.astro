@@ -2,21 +2,13 @@
 import '@fontsource-variable/hanken-grotesk';
 import '../styles/global.css';
 import '../styles/accueil.css';
-import '../styles/jeux.css';
-import { contact, projets, ailleurs, stack, parcours } from '../data/contenu';
+import { contact, projets, stack, parcours } from '../data/contenu';
 
 const technos = stack.flatMap((g) => g.elements);
 const defile = ['Jeux', 'Sites', 'Outils', 'API', 'Bases de données', 'Équipe'];
 
 const ancre = (t: string) =>
   t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-');
-
-// Section Stack : chaque techno renvoie aux projets qui l'utilisent vraiment.
-const lignes = [
-  ...projets.map((p) => ({ titre: p.titre, genre: p.genre as string, url: `#${ancre(p.titre)}`, stack: p.stack })),
-  ...ailleurs,
-];
-const depart = 'Java';
 
 // Référencement
 const titre = 'Noa Peru | Développeur backend en alternance, portfolio';
@@ -168,7 +160,7 @@ const donnees = {
 
         {
           projets.map((p) => (
-            <article class:list={['projet', `g-${p.genre.toLowerCase()}`]} id={ancre(p.titre)}>
+            <article class:list={['projet', `g-${p.genre.toLowerCase()}`]} id={ancre(p.titre)} data-objet={p.objet}>
               <div class="fiche dessus">
                 <p class="genre">{p.genre}</p>
                 <h3>{p.titre}</h3>
@@ -185,7 +177,7 @@ const donnees = {
                   </a>
                 </p>
               </div>
-              <div class="place dessus" role="group" aria-label={`Démo jouable : ${p.titre}`} data-jeu={p.jeu} />
+              <div class="place" aria-hidden="true" />
             </article>
           ))
         }
@@ -197,117 +189,56 @@ const donnees = {
           <p>Ce que j'ai utilisé sur de vrais projets, pas une liste de souhaits.</p>
         </div>
 
-        <div class="requete dessus" data-depart={depart}>
-          <p class="question">
-            <span class="avant">select * from projets where stack =</span>
-            <span class="valeur"><span class="guillemet">'</span><span class="mot">{depart}</span><span class="guillemet">'</span><span class="point" aria-hidden="true"></span></span>
-          </p>
-
-          <div class="clavier">
-            {
-              stack.map((groupe) => (
-                <div class="rangee" role="group" aria-label={groupe.nom}>
-                  {groupe.elements.map((e) => (
-                    <button type="button" class="touche" data-techno={e} aria-pressed={e === depart ? 'true' : 'false'}>
-                      {e}
-                    </button>
-                  ))}
-                </div>
-              ))
-            }
-            <div class="rangee">
-              <button type="button" class="touche hasard">Au hasard</button>
-            </div>
-          </div>
-
-          <div class="reponse">
-            <p class="compte">
-              <span class="nombre">{lignes.filter((l) => l.stack.includes(depart)).length}</span>
-              <span class="unite">lignes</span>
-            </p>
-            <ul class="lignes">
-              {lignes.map((l) => (
-                <li data-stack={JSON.stringify(l.stack)} hidden={!l.stack.includes(depart)}>
-                  <a href={l.url}>
-                    <span class="ligne-titre">{l.titre}</span>
-                    <span class="ligne-genre">{l.genre}</span>
-                  </a>
-                </li>
-              ))}
-            </ul>
-            <p class="vide" hidden>Utilisé ailleurs que dans les projets de cette page.</p>
-          </div>
-        </div>
+        <dl class="stack">
+          {
+            stack.map((groupe) => (
+              <div>
+                <dt>{groupe.nom}</dt>
+                <dd>
+                  <ul>
+                    {groupe.elements.map((e) => (
+                      <li>{e}</li>
+                    ))}
+                  </ul>
+                </dd>
+              </div>
+            ))
+          }
+        </dl>
       </section>
 
-      <section class="section nuit" id="parcours">
-        <div class="entete dessus">
+      <section class="nuit montee" id="parcours">
+        <div class="montee-ecran">
           <h2>Parcours</h2>
-          <p>Mes années de BUT, racontées par les premiers commits de mes dépôts.</p>
-        </div>
-        <div class="depot dessus">
-          <svg class="graphe" aria-hidden="true"><path class="tronc" /><path class="fond" /><path class="trace" /><g class="noeuds">{parcours.flatMap((e) => [...(e.commits ?? []), e]).map(() => <circle class="noeud" r="7" />)}</g><circle class="tete" r="12" /></svg>
-          <ol class="journal">
+          <ol class="marches">
             {
               parcours.map((etape) => (
-                <Fragment>
-                  {etape.commits?.map((c, i) => (
-                    <li class="commit" data-voie="1">
-                      {i === 0 && <span class="branche">{etape.branche}</span>}
-                      <code>{c.sha}</code>
-                      <a href={`#${ancre(c.projet)}`}>{c.projet}</a>
-                      <span class="date">{c.date}</span>
-                    </li>
-                  ))}
-                  <li class:list={['etape', { 'en-cours': etape.enCours }]} data-voie={etape.enCours ? '1' : '0'}>
-                    <p class="quand">
-                      {etape.quand}
-                      {etape.enCours && <span class="maintenant">HEAD, en cours</span>}
-                    </p>
-                    <h3>{etape.titre}</h3>
-                    <p class="texte">{etape.texte}</p>
-                  </li>
-                </Fragment>
+                <li class:list={['marche', { 'en-cours': etape.enCours }]}>
+                  <p class="quand">
+                    {etape.quand}
+                    {etape.enCours && <span class="maintenant">en cours</span>}
+                  </p>
+                  <h3>{etape.titre}</h3>
+                  <p class="texte">{etape.texte}</p>
+                </li>
               ))
             }
           </ol>
+          <span class="balle" aria-hidden="true"></span>
         </div>
       </section>
     </main>
 
     <footer class="cloture" id="contact">
-      <div class="dessus discuter">
-        <div>
-          <h2>Discutons.</h2>
-          <p class="invite">Une question, un projet, une proposition. Le plus simple reste un e-mail.</p>
-          <a class="email" href={`mailto:${contact.email}`}>{contact.email}</a>
-          <ul class="reseaux">
-            <li><a href={contact.github}>GitHub</a></li>
-            <li><a href={contact.linkedin}>LinkedIn</a></li>
-            <li><a href={contact.cv}>Télécharger le CV</a></li>
-          </ul>
-        </div>
-
-        <form class="appel" action={`mailto:${contact.email}`} method="post" enctype="text/plain" novalidate>
-          <p class="verbe"><b>POST</b> /message</p>
-          <fieldset>
-            <legend>"sujet"</legend>
-            {
-              ['Un poste', 'Un projet', 'Une question'].map((x, i) => (
-                <label>
-                  <input type="radio" name="sujet" value={x} checked={i === 0} />
-                  <span>{x}</span>
-                </label>
-              ))
-            }
-          </fieldset>
-          <label class="champ">"de" <input name="de" type="text" autocomplete="name" placeholder="Ton nom" /></label>
-          <label class="champ">"message" <textarea name="message" rows="3" placeholder="Bonjour Noa,"></textarea></label>
-          <div class="envoi">
-            <button class="touche lime">Envoyer</button>
-            <p class="statut" role="status">Ouvre ton logiciel de mail, déjà rempli.</p>
-          </div>
-        </form>
+      <div class="dessus">
+        <h2>Discutons.</h2>
+        <p class="invite">Une question, un projet, une proposition. Le plus simple reste un e-mail.</p>
+        <a class="email" href={`mailto:${contact.email}`}>{contact.email}</a>
+        <ul class="reseaux">
+          <li><a href={contact.github}>GitHub</a></li>
+          <li><a href={contact.linkedin}>LinkedIn</a></li>
+          <li><a href={contact.cv}>Télécharger le CV</a></li>
+        </ul>
       </div>
       <p class="mention">Noa Peru, 2026</p>
     </footer>
