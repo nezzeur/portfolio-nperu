@@ -1,0 +1,14 @@
+F4llen, caractère typographique par Lenny Geffroy (Kuroro Design), 2026
+https://kurorodesign.vercel.app
+
+Graisses : Regular, Medium, Bold, ExtraBold
+Formats : TTF (bureau : Windows, macOS, Adobe, Figma) et WOFF2 (web)
+
+Installation
+- Windows : clic droit sur le fichier .ttf puis « Installer pour tous les utilisateurs ».
+- macOS : double-clic sur le fichier .ttf puis « Installer ».
+- Web : @font-face { font-family: "F4llen"; src: url("F4llen-Bold.woff2") format("woff2"); font-weight: 700; }
+
+Licence
+Gratuite pour tout usage, personnel comme commercial, sous SIL Open Font License 1.1 (voir OFL.txt).
+F4llen est dérivée d'Unbounded (The Unbounded Project Authors), redessinée par Lenny Geffroy.

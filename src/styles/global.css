@@ -1,0 +1,95 @@
+@font-face {
+  font-family: "F4llen";
+  src: url("/fonts/f4llen/F4llen-Regular.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+@font-face {
+  font-family: "F4llen";
+  src: url("/fonts/f4llen/F4llen-Medium.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "F4llen";
+  src: url("/fonts/f4llen/F4llen-Bold.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "F4llen";
+  src: url("/fonts/f4llen/F4llen-ExtraBold.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+
+:root {
+  --graphite: #1B1D1F;
+  --fonte: #30343A;
+  --beton: #DADCD8;
+  --galet: #9BA0A3;
+  --ardoise: #565B5F;
+  --lime: #C6FF3D;
+
+  --f4llen: "F4llen", "Arial Black", sans-serif;
+  --texte: "Hanken Grotesk Variable", system-ui, sans-serif;
+
+  --marge: clamp(1.25rem, 4.5vw, 4.5rem);
+  --bloc: clamp(4.5rem, 11vw, 10rem);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  margin: 0;
+  background: var(--graphite);
+  color: var(--beton);
+  font-family: var(--texte);
+  font-size: clamp(1.0625rem, 0.3vw + 1rem, 1.2rem);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+a { color: inherit; }
+
+/* Deux tons qui alternent d'une section à l'autre. */
+.nuit {
+  --fond: var(--graphite);
+  --encre: var(--beton);
+  --discret: var(--galet);
+  --filet: var(--fonte);
+}
+.jour {
+  --fond: var(--beton);
+  --encre: var(--graphite);
+  --discret: var(--ardoise);
+  --filet: var(--galet);
+}
+.nuit, .jour {
+  background: var(--fond);
+  color: var(--encre);
+}
+
+h2 {
+  font-family: var(--f4llen);
+  font-weight: 800;
+  font-size: clamp(2rem, 5.6vw, 5rem);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+::selection { background: var(--lime); color: var(--graphite); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
