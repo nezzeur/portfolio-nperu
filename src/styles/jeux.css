@@ -1,0 +1,267 @@
+/* Panneaux jouables des projets. Même matière que le clavier de la stack. */
+
+.place {
+  --p-fond: var(--graphite);
+  --p-encre: var(--beton);
+  --p-discret: var(--galet);
+  --p-creux: var(--fonte);
+  display: grid;
+  gap: 1.1rem;
+  padding: clamp(1rem, 1.9vw, 1.8rem);
+  border-radius: 1.1rem;
+  background: var(--p-fond);
+  color: var(--p-encre);
+  transform-origin: 80% 0;
+}
+.g-outil .place { --p-fond: var(--beton); --p-encre: var(--graphite); --p-discret: var(--ardoise); --p-creux: #C6C9C4; }
+.place [hidden] { display: none; }
+.j-titre { font-family: var(--f4llen); font-weight: 500; font-size: clamp(1.05rem, 1.5vw, 1.45rem); line-height: 1.2; }
+.place :focus-visible { outline: 3px solid var(--p-encre); outline-offset: 2px; }
+.touche:disabled { opacity: 0.35; cursor: default; }
+.place kbd { font: inherit; }
+
+.j-reglage { display: flex; align-items: center; gap: 0.7rem; font-weight: 500; }
+.j-reglage output { min-width: 4.2em; font-variant-numeric: tabular-nums; }
+.place input[type='range'] { flex: 1; min-width: 5rem; height: 1.8rem; margin: 0; accent-color: var(--lime); cursor: pointer; }
+.g-outil .place input[type='range'] { accent-color: var(--graphite); }
+
+/* ---------- LoLdle ---------- */
+
+.j-grille-lol { display: grid; gap: 0.35rem; font-size: clamp(0.64rem, 0.92vw, 0.95rem); }
+.j-essais { display: grid; gap: 0.35rem; }
+.j-essai { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.35rem; }
+.j-essai > span {
+  display: grid;
+  place-items: center;
+  min-height: 3.1em;
+  padding: 0.2em;
+  border-radius: 0.45rem;
+  background: var(--p-creux);
+  font-weight: 600;
+  line-height: 1.1;
+  text-align: center;
+}
+.j-tetes > span { min-height: 0; background: none; color: var(--p-discret); }
+.j-essai .juste { background: var(--lime); color: var(--graphite); }
+.j-essai .faux { background: #4A525C; color: #F1F2EF; }
+.j-noms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.4rem; }
+.j-noms .touche { padding: 0.8em 0.2em 1em; font-size: clamp(0.66rem, 0.85vw, 0.88rem); }
+.j-rejouer { justify-self: start; padding-inline: 1.8em; }
+
+/* ---------- Boîte à rythmes ---------- */
+
+.j-platine { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: clamp(1rem, 2vw, 2rem); }
+.j-platine > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; }
+.j-vinyle {
+  display: grid;
+  place-items: center;
+  width: clamp(7rem, 12vw, 12rem);
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background:
+    conic-gradient(from 20deg, transparent 0 10%, rgb(255 255 255 / 0.13) 16%, transparent 24% 60%, rgb(255 255 255 / 0.13) 66%, transparent 74%),
+    repeating-radial-gradient(circle, #0E0F10 0 3px, #202326 3px 5px);
+  cursor: pointer;
+}
+.j-vinyle span {
+  display: grid;
+  place-items: center;
+  width: 44%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--lime);
+  color: var(--graphite);
+  font-family: var(--f4llen);
+  font-weight: 700;
+  font-size: clamp(0.8rem, 1.2vw, 1.15rem);
+}
+.j-vinyle:hover span { background: #D6FF73; }
+.j-vinyle[aria-pressed='true'] { animation: tourner 1.8s linear infinite; }
+@keyframes tourner { to { transform: rotate(1turn); } }
+.j-pistes { display: grid; gap: 0.4rem; }
+.j-piste { display: grid; grid-template-columns: 4.6em repeat(8, minmax(0, 1fr)); align-items: center; gap: 0.4rem; font-weight: 600; }
+.j-piste button {
+  height: clamp(2rem, 3vw, 2.9rem);
+  padding: 0;
+  border: 0;
+  border-radius: 0.45rem;
+  background: var(--p-creux);
+  cursor: pointer;
+}
+.j-piste button:nth-of-type(4n + 1) { background: #444B54; }
+.j-piste button:hover { background: #59626D; }
+.j-piste button.tete { background: #7A838D; }
+.j-piste button[aria-pressed='true'] { background: var(--lime); }
+.j-piste button[aria-pressed='true'].tete { background: #ffffff; }
+
+/* ---------- Messagerie ---------- */
+
+.j-demande { display: grid; gap: 0.8rem; }
+.j-demande label { display: grid; grid-template-columns: 8em minmax(0, 1fr); align-items: center; font-weight: 600; }
+.j-demande input {
+  width: 100%;
+  padding: 0.6em 0.8em 0.65em;
+  border: 0;
+  border-radius: 0.6rem;
+  background: #F6F7F4;
+  color: var(--graphite);
+  font: inherit;
+  font-weight: 500;
+}
+.j-demande .touche { justify-self: start; padding-inline: 1.6em; }
+.j-journal {
+  display: grid;
+  align-content: start;
+  gap: 0.75rem;
+  min-height: 15.5rem;
+  padding: 1.1rem 1.2rem;
+  border-radius: 0.7rem;
+  background: var(--graphite);
+  color: var(--beton);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.j-journal p span { display: block; color: var(--galet); }
+.j-journal .appel { display: block; padding: 0; background: none; font-family: ui-monospace, monospace; font-size: 0.92em; }
+.j-journal .appel span { font-family: 'Hanken Grotesk Variable', sans-serif; font-size: 1.08em; }
+.j-journal .bon, .j-journal .mauvais { justify-self: start; padding: 0.45em 0.9em 0.55em; border-radius: 0.5rem; background: var(--lime); color: var(--graphite); font-weight: 600; }
+.j-journal .mauvais { background: #F6F7F4; }
+.j-journal .bon span, .j-journal .mauvais span { color: var(--ardoise); }
+
+/* ---------- Bomberman ---------- */
+
+.j-arene { position: relative; }
+.j-arene canvas { display: block; width: 100%; aspect-ratio: 11 / 9; border-radius: 0.6rem; }
+.j-voile {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  border-radius: 0.6rem;
+  background: rgb(27 29 31 / 0.86);
+  text-align: center;
+}
+.j-voile .j-titre { font-weight: 800; font-size: clamp(1.4rem, 2.6vw, 2.6rem); }
+.j-voile .touche { padding-inline: 2em; }
+.j-manette { display: none; align-items: center; justify-content: space-between; }
+.j-croix { display: grid; grid-template: repeat(3, 3rem) / repeat(3, 3rem); gap: 0.25rem; }
+.j-croix .up { grid-area: 1 / 2; }
+.j-croix .left { grid-area: 2 / 1; }
+.j-croix .right { grid-area: 2 / 3; }
+.j-croix .down { grid-area: 3 / 2; }
+.j-manette .touche { padding: 0; touch-action: none; user-select: none; -webkit-user-select: none; }
+.j-manette > .touche { flex: none; width: 6.5rem; height: 6.5rem; border-radius: 50%; }
+@media (pointer: coarse) {
+  .j-manette { display: flex; }
+  .j-auto kbd { display: none; }
+}
+
+/* ---------- Stock ---------- */
+
+.j-bon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.6rem 1.5rem; min-height: 3rem; }
+.j-bon ul { display: flex; gap: 1.3rem; }
+.j-bon li { display: flex; align-items: center; gap: 0.6rem; font-weight: 600; }
+.j-bon li .j-caisse { width: 2.4rem; }
+.j-bon .complet { color: var(--p-discret); }
+.j-rayon { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding: 0.7rem 0.7rem 1.1rem; overflow: hidden; border-radius: 0.7rem; background: var(--graphite); }
+.j-rayon > div { display: grid; gap: 6px; }
+.j-caisse {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.12;
+  padding: 0;
+  border: 0;
+  border-radius: 0.4rem;
+  box-shadow: inset 0 -0.3rem 0 rgb(27 29 31 / 0.22);
+}
+button.j-caisse { cursor: pointer; }
+button.j-caisse:hover { filter: brightness(1.1); }
+.j-caisse.ronds { background: radial-gradient(circle, var(--graphite) 0 24%, transparent 25%) var(--lime); }
+.j-caisse.croix {
+  background:
+    linear-gradient(45deg, transparent 45%, var(--graphite) 45% 55%, transparent 55%),
+    linear-gradient(-45deg, transparent 45%, var(--graphite) 45% 55%, transparent 55%) #F6F7F4;
+}
+.j-caisse.barres { background: repeating-linear-gradient(90deg, #6C747E 0 20%, #4A525C 20% 40%); }
+.j-caisse.sortie { transform: scale(0.2) translateY(-60%); opacity: 0; transition: 0.17s ease-in; }
+.j-caisse.refus { animation: refuser 0.28s; }
+@keyframes refuser { 25% { transform: translateX(-5px); } 60% { transform: translateX(5px); } }
+.j-suivi { font-weight: 600; }
+
+/* ---------- Menu ---------- */
+
+.place[data-jeu='menu'] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0; padding: 0; overflow: hidden; }
+.j-fichier { display: flex; flex-direction: column; gap: 0.7rem; padding: clamp(1rem, 1.7vw, 1.6rem); }
+.j-fichier label { font-weight: 600; color: var(--p-discret); }
+.j-fichier textarea {
+  flex: 1;
+  width: 100%;
+  min-height: 19rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--lime);
+  caret-color: #ffffff;
+  font: 0.95rem/1.75 ui-monospace, monospace;
+  resize: none;
+}
+.j-fichier textarea:focus-visible { outline: 0; }
+.j-fichier:focus-within { box-shadow: inset 0 0 0 3px var(--lime); border-radius: 1.1rem 0 0 1.1rem; }
+.j-carte { padding: clamp(1rem, 1.7vw, 1.6rem); background: #F6F7F4; color: var(--graphite); }
+.j-carte .j-titre { font-weight: 800; }
+.j-carte dl { margin: 1rem 0 0; }
+.j-carte dl div { padding: 0.55rem 0 0.65rem; border-top: 2px solid var(--graphite); overflow-wrap: anywhere; }
+.j-carte dt { font-weight: 600; color: var(--ardoise); }
+.j-carte dt::first-letter { text-transform: uppercase; }
+.j-carte dd { margin: 0; font-family: var(--f4llen); font-weight: 500; font-size: clamp(0.92rem, 1.15vw, 1.15rem); line-height: 1.25; }
+.j-carte dd::first-letter { text-transform: uppercase; }
+.j-carte .ferme dd { text-decoration: line-through; }
+
+/* ---------- Piano ---------- */
+
+.j-pupitre { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.8rem; }
+.j-pupitre .touche { flex: none; }
+.j-octave { position: relative; display: flex; height: clamp(12rem, 23vw, 22rem); touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.j-octave button { display: flex; align-items: flex-end; justify-content: center; padding: 0 0 0.9rem; border: 0; font-family: var(--f4llen); font-weight: 500; font-size: 0.82rem; cursor: pointer; }
+.blanche { flex: 1; min-width: 0; border-radius: 0 0 0.55rem 0.55rem; background: #F6F7F4; color: var(--ardoise); box-shadow: inset 0 -0.6rem 0 #C6C9C4, inset -2px 0 0 var(--graphite), inset 2px 0 0 var(--graphite); }
+.noire { position: absolute; top: 0; z-index: 1; width: 6.4%; height: 60%; border-radius: 0 0 0.4rem 0.4rem; background: var(--fonte); color: var(--galet); box-shadow: inset 0 -0.55rem 0 #22262B, 0 0 0 2px var(--graphite); transform: translateX(-50%); }
+.j-octave .jouee, .j-octave button:active { background: var(--lime); color: var(--graphite); }
+.blanche.jouee, .blanche:active { box-shadow: inset 0 -0.2rem 0 #8FC011, inset -2px 0 0 var(--graphite), inset 2px 0 0 var(--graphite); }
+.noire.jouee, .noire:active { box-shadow: inset 0 -0.2rem 0 #8FC011, 0 0 0 2px var(--graphite); }
+
+/* ---------- Auto-clicker ---------- */
+
+.j-tableau { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1.5rem; font-weight: 600; }
+.j-tableau, .j-total { font-variant-numeric: tabular-nums; }
+.j-total { font-family: var(--f4llen); font-weight: 800; font-size: clamp(3.5rem, 8vw, 8rem); line-height: 0.95; }
+.j-cible { padding: 1.4em; border-radius: 1rem; box-shadow: inset 0 -0.75rem 0 var(--bord); font-weight: 800; font-size: clamp(1.5rem, 2.8vw, 2.8rem); transition-duration: 0.05s; }
+.j-cible:active, .j-cible.enfoncee { transform: translateY(0.45rem); box-shadow: inset 0 -0.3rem 0 var(--bord); }
+.j-commandes { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem 1.6rem; }
+.j-commandes .j-reglage { flex: 1 1 16rem; }
+.j-auto { flex: none; --bord: #101112; background: var(--graphite); color: var(--beton); }
+.j-auto:hover { background: var(--fonte); }
+.j-auto kbd { margin-left: 0.6em; color: var(--galet); }
+.j-auto[aria-pressed='true'] { --bord: #8FC011; background: var(--lime); color: var(--graphite); transform: translateY(0.24rem); }
+.j-auto[aria-pressed='true'] kbd { color: inherit; }
+
+/* ---------- Petits écrans ---------- */
+
+@media (max-width: 44rem) {
+  .place { margin-inline: calc(var(--marge) * -0.5); }
+  .j-piste { grid-template-columns: 3.9em repeat(8, minmax(0, 1fr)); gap: 0.3rem; font-size: 0.85rem; }
+  .j-reglage output { min-width: 3.4em; }
+  .j-platine .j-reglage { flex-wrap: wrap; gap: 0 0.7rem; }
+  .j-platine .j-reglage input { flex-basis: 100%; order: 1; min-width: 0; }
+  .j-demande label { grid-template-columns: 1fr; gap: 0.3rem; }
+  .j-fichier textarea { min-height: 15rem; font-size: 0.8rem; }
+  .j-octave { height: 13rem; }
+  .j-octave kbd { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .j-vinyle[aria-pressed='true'], .j-caisse.refus { animation: none; }
+}
